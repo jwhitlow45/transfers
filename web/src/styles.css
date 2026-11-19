@@ -835,8 +835,10 @@ button:disabled { opacity: .45; cursor: default; }
 .tf-trip-actions__note { margin-top: var(--s2); }
 /* At large text each takes the sheet's width, so its words keep to a line beside its icon. */
 @container app (max-width: 18rem) { .tf-trip-actions { flex-direction: column; } .tf-trip-actions > .tf-btn-secondary { flex: none; } }
-/* A toggle: a fill, and once on, solid like every other choice that is on (J, 2026-10-08). */
-.tf-filter { min-height: var(--tap-min); padding: var(--s2) var(--s3); display: inline-flex; align-items: center; gap: var(--s2); font-weight: var(--weight-bold); line-height: 1.3; text-align: left; background: var(--card); color: var(--muted); }
+/* A toggle: a fill, and once on, solid like every other choice that is on (J, 2026-10-08). Its
+   words are centered, as a choice widened to fill its line would otherwise leave them off to one
+   side (J, 2026-11-18). */
+.tf-filter { min-height: var(--tap-min); padding: var(--s2) var(--s3); display: inline-flex; align-items: center; justify-content: center; gap: var(--s2); font-weight: var(--weight-bold); line-height: 1.3; text-align: center; background: var(--card); color: var(--muted); }
 /* A ring as well (--chosen), which is the fill's own color in the light theme, where the fill
    stands out by itself, and the accent in the dark theme, where the fill is close to a card's. */
 .tf-filter[aria-pressed="true"], .tf-choice[aria-pressed="true"] { background: var(--field); color: var(--on-field); box-shadow: inset 0 0 0 2px var(--chosen); }
