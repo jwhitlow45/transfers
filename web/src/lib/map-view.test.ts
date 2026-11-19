@@ -54,10 +54,11 @@ test('keys zoom about the middle, move a zoomed map a fifth of what it shows, an
 });
 
 test('a quick second tap near the first is a double tap, and fingers that pan or pinch never start one', () => {
-  // Each tap is down and up 60 ms later, unmoved, at `at` ms.
-  const tap = (taps: ReturnType<typeof doubleTaps>, at: number, x = 100, id = at) => {
+  type Taps = ReturnType<typeof doubleTaps>;
+  // Each tap goes down at `at` ms and lifts 60 ms later where it went down.
+  const tap = (taps: Taps, at: number, x = 100, id = at) => {
     const second = taps.down(id, at, x, 100, 1);
-    taps.up(id, at + 60, true);
+    taps.up(id, at + 60, x, 100, true);
     return second;
   };
   let taps = doubleTaps();
@@ -75,28 +76,60 @@ test('a quick second tap near the first is a double tap, and fingers that pan or
   strictEqual(tap(taps, 200, 140), false);
   taps = doubleTaps();
   taps.down(1, 0, 100, 100, 1);
-  taps.up(1, 400, true);
+  taps.up(1, 400, 100, 100, true);
   strictEqual(tap(taps, 500), false);
 
-  // A quick pan, then a quick tap where it started.
+  // A quick pan, then a quick tap where it started, whether its moves were seen or only where it
+  // lifted.
   taps = doubleTaps();
   taps.down(1, 0, 100, 100, 1);
   taps.move(1, 170, 100);
-  taps.up(1, 70, true);
+  taps.up(1, 70, 170, 100, true);
   strictEqual(tap(taps, 110), false);
-
-  // A pinch's fingers, put down again in the same places.
   taps = doubleTaps();
   taps.down(1, 0, 100, 100, 1);
-  taps.down(2, 20, 160, 100, 2);
-  taps.up(2, 80, true);
-  taps.up(1, 90, true);
-  strictEqual(tap(taps, 150), false);
-  strictEqual(taps.down(5, 300, 160, 100, 1), false);
+  taps.up(1, 70, 130, 100, true);
+  strictEqual(tap(taps, 110), false);
+
+  // A pinch's fingers, then a finger put down where either was.
+  for (const x of [100, 160]) {
+    taps = doubleTaps();
+    taps.down(1, 0, 100, 100, 1);
+    taps.down(2, 20, 160, 100, 2);
+    taps.up(2, 80, 160, 100, true);
+    taps.up(1, 90, 100, 100, true);
+    strictEqual(taps.down(5, 150, x, 100, 1), false);
+  }
 
   // A finger the browser took over to scroll the page.
   taps = doubleTaps();
   taps.down(1, 0, 100, 100, 1);
-  taps.up(1, 60, false);
+  taps.up(1, 60, 100, 100, false);
   strictEqual(tap(taps, 150), false);
+
+  // A tap, then a pan elsewhere, a short pinch, or a touch the browser took over, and then a
+  // finger back where the tap was.
+  const between: ((taps: Taps) => void)[] = [
+    (taps) => {
+      taps.down(2, 100, 180, 100, 1);
+      taps.move(2, 230, 100);
+      taps.up(2, 170, 230, 100, true);
+    },
+    (taps) => {
+      taps.down(2, 80, 60, 100, 1);
+      taps.down(3, 90, 140, 100, 2);
+      taps.up(3, 150, 140, 100, true);
+      taps.up(2, 160, 60, 100, true);
+    },
+    (taps) => {
+      taps.down(2, 100, 180, 100, 1);
+      taps.up(2, 150, 180, 100, false);
+    },
+  ];
+  for (const step of between) {
+    taps = doubleTaps();
+    tap(taps, 0);
+    step(taps);
+    strictEqual(taps.down(9, 210, 100, 100, 1), false);
+  }
 });

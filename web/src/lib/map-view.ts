@@ -69,22 +69,21 @@ export function doubleTaps() {
   let tapping: { id: number; at: number; x: number; y: number } | null = null;
   let last = { at: -Infinity, x: 0, y: 0 };
   return {
-    // Whether a finger put down, with `fingers` down now in all, is a double tap's second.
+    // Whether a finger put down, with `fingers` down now in all, is a double tap's second. Any finger
+    // put down ends the wait for one, so a pan or a pinch between two taps parts them.
     down(id: number, at: number, x: number, y: number, fingers: number) {
-      if (fingers === 1 && at - last.at < DOUBLE_TAP_MS && Math.hypot(x - last.x, y - last.y) < DOUBLE_TAP_PX) {
-        last = { at: -Infinity, x: 0, y: 0 };
-        tapping = null;
-        return true;
-      }
-      tapping = fingers === 1 ? { id, at, x, y } : null;
-      return false;
+      const second = fingers === 1 && at - last.at < DOUBLE_TAP_MS && Math.hypot(x - last.x, y - last.y) < DOUBLE_TAP_PX;
+      last = { at: -Infinity, x: 0, y: 0 };
+      tapping = fingers === 1 && !second ? { id, at, x, y } : null;
+      return second;
     },
     move(id: number, x: number, y: number) {
       if (tapping?.id === id && Math.hypot(x - tapping.x, y - tapping.y) > TAP_PX) tapping = null;
     },
-    // `lifted` is false for a finger the browser took over, as to scroll the page.
-    up(id: number, at: number, lifted: boolean) {
-      if (tapping?.id === id && lifted && at - tapping.at < TAP_MS) last = { at, x: tapping.x, y: tapping.y };
+    // `lifted` is false for a finger the browser took over, as to scroll the page. Where it lifts
+    // counts too, as a browser can hold back a short stroke's moves.
+    up(id: number, at: number, x: number, y: number, lifted: boolean) {
+      if (tapping?.id === id && lifted && at - tapping.at < TAP_MS && Math.hypot(x - tapping.x, y - tapping.y) <= TAP_PX) last = { at, x: tapping.x, y: tapping.y };
       tapping = null;
     },
   };
@@ -197,8 +196,9 @@ export function useMapView(whole: Box, maxZoom: number) {
       // A mouse let go outside the map still ends its drag here, as a finger always does.
       svg.setPointerCapture?.(event.pointerId);
       cancelAnimationFrame(easing.current);
-      // A second tap in the same place zooms in there.
-      if (taps.down(event.pointerId, performance.now(), event.clientX, event.clientY, touching.size)) {
+      // A second tap in the same place zooms in there. Timed from when the finger went down rather
+      // than when this runs, which a long frame can hold back.
+      if (taps.down(event.pointerId, event.timeStamp, event.clientX, event.clientY, touching.size)) {
         gesture = null;
         const { view: current, keep } = latest.current;
         const zoom = keep({ ...current, zoom: current.zoom * 2 }).zoom;
@@ -211,7 +211,7 @@ export function useMapView(whole: Box, maxZoom: number) {
     };
     const up = (event: PointerEvent) => {
       if (!touching.delete(event.pointerId)) return;
-      taps.up(event.pointerId, performance.now(), event.type === 'pointerup');
+      taps.up(event.pointerId, event.timeStamp, event.clientX, event.clientY, event.type === 'pointerup');
       // The finger still down carries on from where the map is.
       if (touching.size > 0) return begin();
       if (shown && shown.zoom <= WHOLE) setMoved(null);
