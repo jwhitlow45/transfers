@@ -137,7 +137,7 @@
   /* The map's corner has no room for the pinch hint beside Full and Fit, so it goes, and the
      keys' hint, which shows only with the keyboard's focus, sits over the two buttons. */
   .tf-track__frame .tf-map-hint--touch { display: none; }
-  .tf-track__frame .tf-map-hint--keys { bottom: calc(var(--map-inset, 0px) + var(--tm-2) + var(--tm-tap) + var(--tm-2)); }
+  .tf-track__frame .tf-map-hint--keys { bottom: calc(var(--map-inset, 0px) + var(--tm-2) + var(--tm-tap) + var(--tm-2)); transform: none; }
 }
 /* On a narrow phone at about 200% text, a row has no room for a number beside a name: the number
    and its unit take a line of their own above the row's text, as on the pages (see styles.css),
