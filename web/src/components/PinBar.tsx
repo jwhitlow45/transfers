@@ -11,7 +11,7 @@ import { ScreenActive } from '../layers.ts';
 import { titleAndBody } from '../lib/alerts.ts';
 import { ringsBell } from '../lib/eggs.ts';
 import { liveClock, liveNote } from '../lib/freshness.ts';
-import { type ChosenPin, type PinMap, type RankedPin, alertStops, heldChoice, pinFocus, pinMap, pinVerb, restOfTrip, shownPin, tripCountdown, tripMinutes, tripMinutesText, tripStatusText, vehicleWord } from '../lib/pin-bar.ts';
+import { type ChosenPin, type PinMap, type RankedPin, alertStops, barLine, heldChoice, pinFocus, pinMap, pinVerb, restOfTrip, shownPin, tripCountdown, tripMinutes, tripMinutesText, tripStatusText, vehicleWord } from '../lib/pin-bar.ts';
 import { pinnedDestination, pinnedPhase, pinnedTransfer, scheduledAt } from '../lib/pinned.ts';
 import { pageColors } from '../lib/results.ts';
 import { arrivalAlerts, arrivalCountdown, pinnedArrival } from '../lib/stop-pins.ts';
@@ -20,6 +20,7 @@ import { changePin, isPinnedTo, onPinToast, pinId, setPin, usePinRefresh, usePin
 import { type Page, resultsPath, stopPath } from '../router.ts';
 import { useSettings } from '../settings.tsx';
 import { type Pin, type Search, loadDismissed, loadSaved, searchId } from '../storage.ts';
+import { useLargeText } from '../text-size.ts';
 import { type PinAction, TimeLink } from '../track.tsx';
 import { chipLabel, pinLabel, shortStopName, statusAt, vehicleAt } from '../view.ts';
 import { AppLink } from './AppLink.tsx';
@@ -170,8 +171,10 @@ export function PinBar({ page, open, onOpen }: { page: Page; open: boolean; onOp
   const saved = loadSaved();
   const dismissed = new Set(loadDismissed().map(({ id }) => id));
   const many = pins.length > 1;
-  // The search whose page is showing, whose header names its pin.
-  const own = 'search' in page ? searchId(page.search) : null;
+  // The search whose page is showing, whose header names its pin, but for large text, where the
+  // header scrolls away under the bar (see barLine).
+  const large = useLargeText();
+  const own = 'search' in page && !large ? searchId(page.search) : null;
   const stale = shown.id ? (reports[shown.id]?.stale ?? null) : null;
   const feeds = pins.map((pin) => {
     const id = pinId(pin);
@@ -666,11 +669,9 @@ function BarView({ kind, name, named, sub, href, open, onToggle, onClose, onUnpi
 }) {
   const { stops, stop, ...track } = map ?? {};
   const watched = stop ? stops?.[stop] : undefined;
-  // The line names the pin only where nothing else in sight does: on its own page the header does,
-  // and with several pins, its tab. The bar's tint and edge mark it as the pin, so the word Pinned
-  // shows only on a line with nothing else to say (J, 2026-11-18). Its spoken name says all of it.
-  const said = named ? verb : verb && verb[0]!.toUpperCase() + verb.slice(1);
-  const naming = named || said ? [named && <Cut class="tf-pinbar__named" text={name} within=".tf-pinbar__naming" />, said] : [<b>Pinned</b>];
+  // Its spoken name says all of it, whatever the line leaves out.
+  const line = barLine(named, verb);
+  const naming = line.pinned ? [<b>Pinned</b>] : [line.name && <Cut class="tf-pinbar__named" text={name} within=".tf-pinbar__naming" />, line.words];
   return (
     <>
       <button type="button" class="tf-pinbar__main" aria-expanded={open} aria-controls={PANEL} aria-label={spoken} onClick={onToggle}>

@@ -2,7 +2,7 @@ import { deepStrictEqual, strictEqual } from 'node:assert/strict';
 import { test } from 'node:test';
 import type { PinnedLeg, PinnedTrip, Route } from '../../../shared/api.ts';
 import { clock } from '../format.ts';
-import { alertStops, heldChoice, pinFocus, pinMap, pinVerb, restOfTrip, shownPin, tripCountdown, tripMinutes, tripMinutesText, tripStatusText, vehicleWord } from './pin-bar.ts';
+import { alertStops, barLine, heldChoice, pinFocus, pinMap, pinVerb, restOfTrip, shownPin, tripCountdown, tripMinutes, tripMinutesText, tripStatusText, vehicleWord } from './pin-bar.ts';
 import { type PinnedPhase, pinnedPhase } from './pinned.ts';
 
 const PHASES: PinnedPhase[] = ['wait', 'ride', 'change', 'ride-second', 'done'];
@@ -170,4 +170,11 @@ test('a first vehicle the schedule lacks, or none, opens the second vehicle’s 
 test('the map follows the phase the trip is in by its times', () => {
   const phaseAt = (minute: number) => pinnedPhase(trip, at(minute));
   deepStrictEqual([9, 12, 25, 30, 43].map((minute) => pinMap(phaseAt(minute), trip, { routes }).trip), ['BA:b0', 'BA:b0', 'BA:b0', 'SM:a2', 'SM:a2']);
+});
+
+test("the bar's line names the pin where nothing else does, leads with what it counts to otherwise, and says Pinned only when it has nothing else", () => {
+  deepStrictEqual(barLine(true, 'bus leaves in'), { name: true, words: 'bus leaves in', pinned: false });
+  deepStrictEqual(barLine(false, 'bus leaves in'), { name: false, words: 'Bus leaves in', pinned: false });
+  deepStrictEqual(barLine(true, null), { name: true, words: null, pinned: false });
+  deepStrictEqual(barLine(false, null), { name: false, words: null, pinned: true });
 });
