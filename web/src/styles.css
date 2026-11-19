@@ -303,16 +303,22 @@ button:disabled { opacity: .45; cursor: default; }
 /* A row with no number, such as a card that has nothing coming. */
 .tf-row--note { grid-template-columns: minmax(0, 1fr); }
 .tf-num { display: flex; flex-direction: column; min-width: 0; }
-.tf-num__n { font-size: var(--fs-num); font-weight: var(--weight-bold); line-height: 1.75rem; letter-spacing: -0.01em; white-space: nowrap; }
+/* Proportional digits, unlike the page's: a tabular 1 sits in the middle of a full digit's width,
+   so a number starting with one started right of "min" under it. The column is left-aligned and
+   of a set width, so a digit that changes moves only the number's right end. The check mark of a
+   trip that is done has room of its own on its left, trimmed so its stroke starts there too. */
+.tf-num__n { font-size: var(--fs-num); font-weight: var(--weight-bold); line-height: 1.75rem; letter-spacing: -0.01em; white-space: nowrap; font-variant-numeric: proportional-nums; }
+.tf-num__n--mark { margin-left: -0.05em; }
 /* Four characters or more, "100+" and "~125", are wider than the column at full size, so they are
    set a size down, on the same line, and with them every number of their list, so the rows of one
    list share one size. A word, "Now" and "Left", is too where the column is narrower (below). */
 :is(.tf-num__n, .tf-track__num-n).tf-num__n--long, :has(> .tf-row > .tf-num > .tf-num__n--long) > .tf-row > .tf-num > .tf-num__n { font-size: var(--fs-lead); }
-.tf-num__u { font-size: var(--fs-meta); line-height: 1.3; color: var(--muted); white-space: nowrap; }
+/* On a line as tall as the quieter line beside it, so "min" sits on that line's baseline. */
+.tf-num__u { font-size: var(--fs-meta); line-height: calc(1.4 * var(--fs-body)); color: var(--muted); white-space: nowrap; }
 /* A clock time in the number column, where a step has no countdown (see Clock): the time where a
    row has its number, over "AM" or "PM" where it has its unit. At this size the widest, "~12:59",
    fits the column on every phone, so a step's text starts where a row's does. */
-.tf-num__clock { font-size: var(--fs-body); font-weight: var(--weight-bold); line-height: 1.75rem; white-space: nowrap; }
+.tf-num__clock { font-size: var(--fs-body); font-weight: var(--weight-bold); line-height: 1.75rem; white-space: nowrap; font-variant-numeric: proportional-nums; }
 /* A time that opens a map keeps the two lines, and underlines the time alone. */
 .tf-num > .tf-time-link { display: flex; flex-direction: column; align-items: flex-start; text-decoration: none; }
 .tf-num > .tf-time-link > .tf-num__clock { text-decoration: inherit; text-decoration-line: underline; }
@@ -344,16 +350,21 @@ button:disabled { opacity: .45; cursor: default; }
   .tf-to__arrow { width: auto; margin-right: 0.3em; }
 }
 :is(.tf-l1, .tf-group__title) > * { min-width: 0; }
+/* Times and lines of text in proportional digits, so 10:05 starts where 9:05 does down a list
+   (see .tf-num__n). */
+.tf-l1, .tf-l2 { font-variant-numeric: proportional-nums; }
 .tf-l2 { display: block; font-size: var(--fs-body); line-height: 1.4; color: var(--muted); }
 .tf-l2 strong { color: var(--text); }
 .tf-end { display: flex; flex-direction: column; align-items: flex-end; text-align: right; }
 .tf-end__n { font-size: var(--fs-title); font-weight: var(--weight-bold); line-height: 1.75rem; white-space: nowrap; }
-.tf-end__u { font-size: var(--fs-meta); line-height: 1.3; color: var(--muted); }
+.tf-end__u { font-size: var(--fs-meta); line-height: calc(1.4 * var(--fs-body)); color: var(--muted); }
 .tf-end > svg { color: var(--muted); }
 /* The band's chevron sits beside "away", not under it, so the countdown is no taller than the
    time and status beside it, and every line below those runs the band's full width. A grid, so
-   the block is as wide as its wider line and no wider, which leaves the time its room. */
-.tf-band__end { display: grid; grid-template-columns: auto auto; justify-content: end; justify-items: end; align-items: center; column-gap: var(--s1); }
+   the block is as wide as its wider line and no wider, which leaves the time its room. The
+   chevron's column is only as wide as the chevron, so the room a wider countdown leaves goes to
+   the first, and "away" ends on one line in every band. */
+.tf-band__end { display: grid; grid-template-columns: auto max-content; justify-content: end; justify-items: end; align-items: center; column-gap: var(--s1); }
 .tf-band__end > .tf-end__n, .tf-band__end > .tf-end__u:last-child { grid-column: 1 / -1; }
 .tf-row--tight .tf-end__n { color: var(--late); }
 /* A row whose vehicle has left: its countdown counts up, quieter, and it can still be pinned. */
@@ -436,12 +447,16 @@ button:disabled { opacity: .45; cursor: default; }
   .tf-field__box, .tf-field__meta { grid-column: 1 / -1; }
   .tf-field .tf-field__clear { grid-area: 1 / 2; width: var(--tap-min); height: var(--tap-min); }
 }
-/* As tall as the input, so it adds no height, and wide enough for a thumb. */
-.tf-field__clear { position: relative; flex: none; display: grid; place-items: center; width: 2.5rem; height: 1.75rem; margin-right: calc(-1 * var(--s2)); color: var(--muted); }
+/* As tall as the input, so it adds no height, and wide enough for a thumb. Its cross ends on the
+   field's text line, as far in from the right edge as the words are from the left. */
+.tf-field__clear { position: relative; flex: none; display: grid; place-items: center end; width: 2.5rem; height: 1.75rem; color: var(--muted); }
+.tf-field__clear > .tf-icon { margin-right: calc(-1 * var(--ink) * var(--shown)); }
 .tf-field__clear::after { content: ""; position: absolute; inset: -8px -2px; }
 .tf-swap { border-left: var(--border-hair) solid var(--divider); display: grid; place-items: center; color: var(--muted); }
-/* Under the fields and part of their block, so it sits close to them, on the fields' text line. */
+/* Under the fields and part of their block, so it sits close to them, on the fields' text line:
+   its icon's drawing, not the room beside it, starts there. */
 .tf-nearby-button { align-self: flex-start; margin-top: calc(var(--s1) - var(--s5)); padding-left: var(--pad); }
+.tf-nearby-button > .tf-icon { margin-left: calc(-1 * var(--ink) * var(--shown)); }
 /* Gerbil mode (see gerbils.ts): a gerbil beside each transfer walk. */
 .tf-gerbil-eye { fill: var(--bg); }
 .tf-walk-gerbil { display: none; }
@@ -657,6 +672,8 @@ button:disabled { opacity: .45; cursor: default; }
 .tf-alert--severe .tf-alert__title, .tf-alert[data-open="true"] .tf-alert__title { display: block; overflow: visible; }
 .tf-alert--severe .tf-alert__title { font-weight: var(--weight-bold); }
 .tf-alert__chev { display: flex; color: var(--muted); }
+/* In the middle of the title's first line. */
+.tf-alert__toggle .tf-alert__chev { margin-top: calc((1.4em - 1.125rem) / 2); }
 /* Under the title, on its text line: past the icon and its gap. */
 .tf-alert__body { padding: 0 var(--pad) var(--s3) calc(var(--pad) + 1.25rem + var(--s3)); text-wrap: pretty; overflow-wrap: break-word; }
 .tf-alert__body p { margin: 0 0 var(--s2); }
@@ -961,12 +978,15 @@ button:disabled { opacity: .45; cursor: default; }
 @container app (max-width: 18rem) { .tf-slider__head { flex-direction: column; align-items: flex-start; gap: 0; } }
 /* On the label's own line height, so a slider's label sits where any setting's does. */
 .tf-slider__value { flex: none; font-size: var(--fs-title); font-weight: var(--weight-bold); line-height: calc(1.4 * var(--fs-body)); white-space: nowrap; }
-/* The track runs the full width. Its filled part runs between --from and --to, shares of the way
-   along. A thumb's center travels the width less one thumb, so the fill is measured the same. */
+/* The track runs the full width, from the line the label starts on to the one the value ends on.
+   Its filled part runs between --from and --to, shares of the way along. A thumb's center travels
+   the width less one thumb, so the fill is measured the same. One value fills from the track's
+   start, as a phone's own sliders do, and a range between its thumbs. */
 .tf-slider { --thumb: 28px; position: relative; height: var(--tap); margin-top: var(--s2); }
 .tf-slider::before, .tf-slider::after { content: ""; position: absolute; top: 50%; height: 4px; margin-top: -2px; pointer-events: none; }
-.tf-slider::before { left: calc(var(--thumb) / 2); right: calc(var(--thumb) / 2); background: color-mix(in srgb, var(--line) 35%, transparent); }
+.tf-slider::before { left: 0; right: 0; background: color-mix(in srgb, var(--line) 35%, transparent); }
 .tf-slider::after { left: calc(var(--thumb) / 2 + (100% - var(--thumb)) * var(--from)); width: calc((100% - var(--thumb)) * (var(--to) - var(--from))); background: var(--primary); }
+.tf-slider:not(.tf-slider--range)::after { left: 0; width: calc(var(--thumb) / 2 + (100% - var(--thumb)) * var(--to)); }
 .tf-slider input { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; margin: 0; background: none; -webkit-appearance: none; appearance: none; }
 .tf-slider input:focus-visible { outline: none; }
 .tf-slider input::-webkit-slider-runnable-track { height: var(--tap); background: none; }

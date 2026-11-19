@@ -71,5 +71,6 @@ test('a number too wide for its column is marked to be set a size down', () => {
   strictEqual(numSize('~125'), ' tf-num__n--long');
   strictEqual(numSize('Now'), ' tf-num__n--word');
   strictEqual(numSize('Left'), ' tf-num__n--word');
+  strictEqual(numSize('✓'), ' tf-num__n--word tf-num__n--mark');
   strictEqual(numSize(null), '');
 });

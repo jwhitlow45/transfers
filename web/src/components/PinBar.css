@@ -51,7 +51,7 @@
 /* One weight chosen or not, so choosing a tab rewraps nothing. The underline says which is
    showing, so color is not the only sign. */
 .tf-pinbar__tab[aria-selected="true"] { color: var(--text); }
-.tf-pinbar__tab[aria-selected="true"]::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: var(--text); }
+.tf-pinbar__tab[aria-selected="true"]::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 3px; background: var(--text); }
 .tf-pinbar__tab:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 
 /* Open: the panel drops over the page under the bar, and the page does not move. */
@@ -65,7 +65,8 @@
 .tf-pinbar__steps > .tf-row, .tf-pinbar__steps > .tf-row + .tf-row { padding: var(--s2) 0; border-top: 0; }
 /* One line of a step is as tall as its clock time, and a long one's lines sit as a title's do. */
 .tf-pinbar__step { display: block; padding-block: calc((1.75rem - 1.3em) / 2); font-size: var(--fs-title); line-height: 1.3; }
-.tf-pinbar__step .tf-chip { vertical-align: middle; }
+/* On the words' capitals, not their x-height, which middle would center it on. */
+.tf-pinbar__step .tf-chip { vertical-align: -0.15em; }
 .tf-pinbar__steps .tf-warnline { margin-top: var(--s1); font-size: var(--fs-body); }
 .tf-pinbar__panel .tf-pinbar__in > .tf-warnline { padding: var(--s1) var(--edge); }
 .tf-pinbar__note { margin: 0; padding: var(--s1) var(--edge); color: var(--muted); }
@@ -75,6 +76,8 @@
 .tf-pinbar__action, .tf-pinbar__actions > .tf-time-link { min-height: var(--tap); display: flex; align-items: center; justify-content: center; gap: var(--s2); padding: var(--s1) var(--s2); background: var(--card); border: var(--border-hair) solid var(--line); color: var(--text); font-size: var(--fs-body); font-weight: var(--weight-bold); text-align: center; text-decoration: none; }
 .tf-pinbar__actions > .tf-time-link::after { content: none; }
 .tf-pinbar__actions svg { flex: none; }
+/* A cross's drawing, not its empty room, is centered with its word, the gap kept as the others'. */
+.tf-pinbar__actions .tf-icon { margin-inline: calc(-1 * var(--ink, 0) * var(--shown)); }
 .tf-pinbar__actions :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
 /* The app shell around the bar. A sheet starts under what shows of the bar, so the bar stays in

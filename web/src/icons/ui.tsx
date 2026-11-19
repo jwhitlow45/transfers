@@ -11,7 +11,7 @@ export const iconSize = (size: number) => `--icon:${size / 16}rem`;
 // The room at each side of a drawing narrower than its square, as a share of the square: a
 // chevron's and the pin's. `tight` trims the square to the drawing, so its ink, not its empty
 // room, sits on the line the icon is set against and keeps the gap to the text beside it.
-const INK = { down: 5.125 / 24, side: 8.125 / 24, pin: 6.125 / 24, cross: 5.125 / 24, gear: 1.125 / 24 };
+const INK = { down: 5.125 / 24, side: 8.125 / 24, pin: 6.125 / 24, cross: 5.125 / 24, gear: 1.125 / 24, location: 4.125 / 24 };
 
 const icon = (children: ComponentChildren, size: number, { className, stroke = 1.75, ink, tight = false }: { className?: string; stroke?: number; ink?: number; tight?: boolean } = {}) => (
   <svg
@@ -107,6 +107,7 @@ export const IconLocation = ({ size = 20 }: Props) =>
       <circle cx="12" cy="9.5" r="2.5" />
     </>,
     size,
+    { ink: INK.location },
   );
 // Eight teeth around a hub, built once from geometry rather than hand-drawn path data.
 const COG = (() => {

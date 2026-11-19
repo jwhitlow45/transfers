@@ -25,6 +25,9 @@
 .tf-track__frame { position: relative; --map-inset: 0px; }
 .tf-track__map { display: block; width: 100%; height: auto; max-height: 60vh; background: var(--tm-card); }
 .tf-track__controls { position: absolute; z-index: 1; right: var(--tm-2); bottom: var(--tm-2); display: flex; gap: var(--tm-2); }
+/* The pinch hint across the corner from them, its words on their words' line: its box, shorter
+   than theirs, is centered on their middle. */
+.tf-track__frame .tf-map-hint { bottom: calc(var(--tm-2) + var(--tm-tap) / 2); transform: translateY(50%); }
 .tf-track__controls .tf-track__fit { min-height: var(--tm-tap); padding: 0 var(--tm-3); gap: var(--tm-2); background: var(--bg); color: var(--text); border: 1px solid var(--line); font-size: var(--tm-body); font-weight: 700; }
 /* On, as every toggle that is on looks. */
 .tf-track__controls .tf-track__fit[aria-pressed="true"] { background: var(--field); color: var(--on-field, #fff); border-color: var(--chosen, var(--field)); }
@@ -98,7 +101,7 @@
    the text, then the trailing time, each starting on the row's first line. */
 .tf-track__row { display: grid; grid-template-columns: var(--tm-numcol) minmax(0, 1fr); column-gap: var(--tm-3); align-items: start; padding: var(--tm-3); }
 .tf-track__num { display: flex; flex-direction: column; }
-.tf-track__num-n { font-size: var(--tm-num); font-weight: 700; line-height: 1.75rem; letter-spacing: -.01em; white-space: nowrap; }
+.tf-track__num-n { font-size: var(--tm-num); font-weight: 700; line-height: 1.75rem; letter-spacing: -.01em; white-space: nowrap; font-variant-numeric: proportional-nums; }
 /* The rows of one list share one size of number, as the pages' do (see styles.css). */
 .tf-track__stops:has(.tf-num__n--long) .tf-track__num-n { font-size: var(--fs-lead, 1.375rem); }
 .tf-track__num-u { font-size: var(--tm-meta); line-height: 1.3; color: var(--muted); }

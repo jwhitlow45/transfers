@@ -17,3 +17,7 @@
 /* One line of a step, the one run of text inside it, is as tall as the clock time beside it, so
    the two share a line. A longer step's lines sit as a title's do. */
 .tf-step__t { display: block; padding-block: calc((1.75rem - 1.3em) / 2); line-height: 1.3; }
+/* A chip's baseline is its icon's bottom edge, which would lift its label off the words' line. */
+.tf-step__t .tf-chip { vertical-align: -0.155em; }
+/* The card's chevron in the middle of its first line, as tall as the number beside it. */
+.tf-journey .tf-end > .tf-chev { margin-block: calc((1.75rem - var(--shown)) / 2); }
