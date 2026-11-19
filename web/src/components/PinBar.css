@@ -1,7 +1,11 @@
 /* The app's pin bar (see PinBar.tsx): one element above every page but Settings. It is the first
    thing in the app shell, outside the screens' layers, so it neither slides nor scrolls with a
    page. Its row is the row every page has, on the same alignment lines. */
-.tf-pinbar { position: relative; z-index: 12; flex: none; background: var(--pinned-bg); border-bottom: var(--border-hair) solid var(--divider); }
+/* Sticky rather than relative, though the shell never scrolls, so it stays put either way: iOS 26
+   blurs the top of the screen under the status bar unless what is there is a fixed or sticky box
+   with a solid background, which it extends there instead. The page header is such a box, and the
+   bar has to be one too, or it is blurred whenever it shows. */
+.tf-pinbar { position: sticky; top: 0; z-index: 12; flex: none; background: var(--pinned-bg); border-bottom: var(--border-hair) solid var(--divider); }
 /* The accent edge, drawn over the bar's bottom border, where the open panel's top border lies
    too, so no line cuts across the edge where the two meet. */
 .tf-pinbar::before { content: ""; position: absolute; z-index: 2; left: 0; top: 0; bottom: -1px; width: 4px; background: var(--accent); pointer-events: none; }
@@ -80,8 +84,9 @@
 
 /* Taller than a quarter of the screen, as with large text or on a short screen, the bar scrolls
    away with the page (J, 2026-11-09): it lies over the top of the page, which leaves it room, and
-   moves up by as much as the page has scrolled. Focus in it, or its panel open, brings it back. */
-.tf-app[data-pinbar="scrolls"] > .tf-pinbar { position: absolute; top: 0; left: 0; right: 0; transform: translateY(calc(-1 * var(--pinbar-away, 0px))); }
+   moves up by as much as the page has scrolled. Focus in it, or its panel open, brings it back.
+   Fixed, which puts it where the shell's top left is, for iOS 26 as above. */
+.tf-app[data-pinbar="scrolls"] > .tf-pinbar { position: fixed; top: 0; left: 0; right: 0; transform: translateY(calc(-1 * var(--pinbar-away, 0px))); }
 .tf-app[data-pinbar="scrolls"] > .tf-pinbar:is(:focus-within, [data-open]) { transform: none; }
 /* Room for the bar as a block of the page's own, not padding, which a sticky title row would
    stick under once the bar has gone. */
