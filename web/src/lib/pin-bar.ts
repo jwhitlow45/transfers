@@ -39,7 +39,7 @@ export function heldChoice<C extends ChosenPin & { pin: Pin }>(stored: Pin | und
 const VEHICLES: Record<Mode, string> = { bus: 'bus', trolleybus: 'bus', 'light-rail': 'train', streetcar: 'streetcar', 'cable-car': 'cable car', bart: 'train', ferry: 'ferry' };
 export const vehicleWord = (route: Route | undefined) => (route ? VEHICLES[route.mode] : 'vehicle');
 
-// The words that name the bar's countdown, after "Pinned · To Mom's ·", which follow the moment
+// The words that name the bar's countdown, after the pin's name (see BarView), which follow the moment
 // (J, 2026-11-09): leaves in, get off in, bus leaves in, arrive in. `soon` is a countdown that
 // reads "Now", which takes no "in". `transfers` is false for a ride with no first vehicle, whose
 // one vehicle needs no naming. `reaches` is whether the trip ends at a stop the rider gets off at.

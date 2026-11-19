@@ -19,7 +19,7 @@ import { stopAlerts, summarize } from '../lib/summary.ts';
 import { changePin, isPinnedTo, onPinToast, pinId, setPin, usePinRefresh, usePins } from '../pins.ts';
 import { type Page, resultsPath, stopPath } from '../router.ts';
 import { useSettings } from '../settings.tsx';
-import { type Pin, type Search, loadDismissed, loadSaved } from '../storage.ts';
+import { type Pin, type Search, loadDismissed, loadSaved, searchId } from '../storage.ts';
 import { type PinAction, TimeLink } from '../track.tsx';
 import { chipLabel, pinLabel, shortStopName, statusAt, vehicleAt } from '../view.ts';
 import { AppLink } from './AppLink.tsx';
@@ -170,6 +170,8 @@ export function PinBar({ page, open, onOpen }: { page: Page; open: boolean; onOp
   const saved = loadSaved();
   const dismissed = new Set(loadDismissed().map(({ id }) => id));
   const many = pins.length > 1;
+  // The search whose page is showing, whose header names its pin.
+  const own = 'search' in page ? searchId(page.search) : null;
   const stale = shown.id ? (reports[shown.id]?.stale ?? null) : null;
   const feeds = pins.map((pin) => {
     const id = pinId(pin);
@@ -179,6 +181,7 @@ export function PinBar({ page, open, onOpen }: { page: Page; open: boolean; onOp
         key={id}
         pin={pin}
         name={saved.find((item) => item.id === id)?.name}
+        named={!many && id !== own}
         dismissed={dismissed}
         shown={id === shown.id}
         open={open && id === shown.id}
@@ -289,6 +292,8 @@ type FeedProps = {
   pin: StoredPin;
   // The saved search's name, when it is saved.
   name: string | undefined;
+  // Whether the bar's line names the pin (see BarView).
+  named: boolean;
   // The notices the rider dismissed, which alert counts leave out.
   dismissed: ReadonlySet<string>;
   // Whether the bar shows this pin, and its panel.
@@ -312,7 +317,7 @@ const waitingNote = (offline: boolean) => (offline ? 'Times can’t load right n
 
 // A pinned trip, following its own request as its results do: the countdown to what happens next,
 // the vehicle and time that matter at this point of the trip, and in the panel the steps left.
-function TripFeed({ pin, name: savedName, dismissed, shown, open, onReport, onToggle, onClose }: FeedProps) {
+function TripFeed({ pin, name: savedName, named, dismissed, shown, open, onReport, onToggle, onClose }: FeedProps) {
   const { settings } = useSettings();
   const deviceNow = useNow();
   const { search } = pin;
@@ -330,6 +335,7 @@ function TripFeed({ pin, name: savedName, dismissed, shown, open, onReport, onTo
   const frame = {
     kind: 'trip' as const,
     name,
+    named,
     sub: route === name ? null : route,
     href: pin.view ? resultsPath(search, pin.view) : tripPath(search),
     open,
@@ -525,7 +531,7 @@ function TripFeed({ pin, name: savedName, dismissed, shown, open, onReport, onTo
 // An arrival pinned at a stop, following the stop's times: the countdown to its vehicle coming, its
 // live time and status, and where it is going. Until the stop's times arrive, or once the vehicle
 // has gone by, it says so with what the pin kept.
-function StopFeed({ pin, name: savedName, dismissed, shown, open, onReport, onToggle, onClose }: FeedProps) {
+function StopFeed({ pin, name: savedName, named, dismissed, shown, open, onReport, onToggle, onClose }: FeedProps) {
   const { settings } = useSettings();
   const deviceNow = useNow();
   const { search } = pin;
@@ -564,6 +570,7 @@ function StopFeed({ pin, name: savedName, dismissed, shown, open, onReport, onTo
   const frame = {
     kind: 'arrival' as const,
     name,
+    named,
     sub: stopName === name ? null : stopName,
     href: stopPath(search),
     open,
@@ -629,13 +636,15 @@ function Step({ at, scheduled, children }: { at: number; scheduled: boolean; chi
 }
 
 // What every pin's bar shares. The bar is one button, a disclosure named with all it shows, so
-// what it shows is hidden from screen readers. One small line names it, "Pinned · To Mom's ·
-// leaves in", whose last words follow the moment (see pinVerb), then the row. Its panel, shown once
-// open, has the pin's name, what the feed has to add, and the three actions. It stays in the page
-// while shut, so the bar's map link keeps an open map's sheet told of the pin (see TimeLink).
-function BarView({ kind, name, sub, href, open, onToggle, onClose, onUnpin, spoken, verb, num, unit, l1, l2, end, map, panel }: {
+// what it shows is hidden from screen readers. One small line names it, "To Mom's · leaves in", or
+// "Leaves in" where its page or its tab names it, whose last words follow the moment (see
+// pinVerb), then the row. Its panel, shown once open, has the pin's name, what the feed has to
+// add, and the three actions. It stays in the page while shut, so the bar's map link keeps an open
+// map's sheet told of the pin (see TimeLink).
+function BarView({ kind, name, named, sub, href, open, onToggle, onClose, onUnpin, spoken, verb, num, unit, l1, l2, end, map, panel }: {
   kind: 'trip' | 'arrival';
   name: string;
+  named: boolean;
   // What the name leaves unsaid: the trip's ends, or the stop.
   sub: string | null;
   // The pin's own page, on the tab it was pinned on.
@@ -657,6 +666,11 @@ function BarView({ kind, name, sub, href, open, onToggle, onClose, onUnpin, spok
 }) {
   const { stops, stop, ...track } = map ?? {};
   const watched = stop ? stops?.[stop] : undefined;
+  // The line names the pin only where nothing else in sight does: on its own page the header does,
+  // and with several pins, its tab. The bar's tint and edge mark it as the pin, so the word Pinned
+  // shows only on a line with nothing else to say (J, 2026-11-18). Its spoken name says all of it.
+  const said = named ? verb : verb && verb[0]!.toUpperCase() + verb.slice(1);
+  const naming = named || said ? [named && <Cut class="tf-pinbar__named" text={name} within=".tf-pinbar__naming" />, said] : [<b>Pinned</b>];
   return (
     <>
       <button type="button" class="tf-pinbar__main" aria-expanded={open} aria-controls={PANEL} aria-label={spoken} onClick={onToggle}>
@@ -664,7 +678,7 @@ function BarView({ kind, name, sub, href, open, onToggle, onClose, onUnpin, spok
           {/* The chevron sits beside the line that names the bar, so the row under it has the
               bar's whole width, and its trailing item ends where a page row's does. */}
           <span class="tf-pinbar__top">
-            <Dots class="tf-pinbar__naming" parts={[<b>Pinned</b>, <Cut class="tf-pinbar__named" text={name} within=".tf-pinbar__naming" />, verb]} />
+            <Dots class="tf-pinbar__naming" parts={naming} />
             <span class="tf-pinbar__chev">
               <IconChevron size={18} />
             </span>
