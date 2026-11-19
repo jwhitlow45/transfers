@@ -396,11 +396,12 @@ function LineMap({ legs, stops, label, rider, framedAt }: { legs: Drawn[]; stops
   // name is set in lines from that (see fitName), so a long one breaks evenly and one cut short
   // always says so.
   const layer = useRef<HTMLDivElement>(null);
+  const textSize = useRef<HTMLSpanElement>(null);
   const wording = labels.map(({ key, name, role }) => `${key}:${name}:${role}`).join('|');
   useLayoutEffect(() => {
     const svg = map.ref.current;
     const frame = svg?.parentElement;
-    if (!svg || !frame || !layer.current) return;
+    if (!svg || !frame || !layer.current || !textSize.current) return;
     const measure = () => {
       const box = svg.getBoundingClientRect();
       // A label of one line, in the page for as long as the measuring takes.
@@ -453,17 +454,14 @@ function LineMap({ legs, stops, label, rider, framedAt }: { legs: Drawn[]; stops
       setMeasured((before) => (JSON.stringify(before) === JSON.stringify(now) ? before : now));
     };
     measure();
-    // The map changes size with the sheet, and its labels with the rider's text size, which sends a
-    // resize (see text-size.ts). The labels themselves go unwatched: one takes a longer or shorter
+    // The map changes size with the sheet, and its labels with the rider's text size, which the
+    // unseen label below shows. The labels themselves go unwatched: one takes a longer or shorter
     // fit as the rider zooms, which changes nothing measured here, and measuring it all again then
     // held up the pinch.
     const observer = new ResizeObserver(measure);
     observer.observe(svg);
-    addEventListener('resize', measure);
-    return () => {
-      observer.disconnect();
-      removeEventListener('resize', measure);
-    };
+    observer.observe(textSize.current);
+    return () => observer.disconnect();
   }, [wording]);
   // Recenter and the pinch hint come and go as the rider zooms and moves the map. Only the corners
   // they take are measured again then, as measuring the labels' text too held up a pinch's first
@@ -544,6 +542,10 @@ function LineMap({ legs, stops, label, rider, framedAt }: { legs: Drawn[]; stops
     {/* Hidden from screen readers with the drawing: the map's own label says all of it. Until
         measured, and with no room, a label is in the page but not shown. */}
     <div ref={layer} class="tf-track__labels" aria-hidden="true">
+      {/* A label's text alone, which changes size only with the text's, to watch it by. */}
+      <span ref={textSize} class="tf-track__label" style={{ visibility: 'hidden' }}>
+        M
+      </span>
       {labels.map(({ key, name, role }) => {
         const at = placed.get(key);
         const fit = measured?.fits[key]?.[at?.size ?? 0];
