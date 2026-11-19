@@ -3,6 +3,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { ENTER_MS, motionOff, usePeeking } from './gestures.ts';
 import { PinBar } from './components/PinBar.tsx';
 import { AppSheets, ScreenActive } from './layers.ts';
+import { dropLongEnded } from './pins.ts';
 import { type Page, backGoesHome, cameBackTo, currentDepth, forgetLeft, usePage } from './router.ts';
 import { NearbyScreen } from './screens/NearbyScreen.tsx';
 import { NoticesScreen } from './screens/NoticesScreen.tsx';
@@ -169,6 +170,9 @@ function App() {
 }
 
 followTextSize();
+// A phone keeps the app open in the background for hours, so this runs again as it comes back.
+dropLongEnded();
+document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && dropLongEnded());
 render(<App />, document.getElementById('app')!);
 
 if ('serviceWorker' in navigator && import.meta.env.PROD) {

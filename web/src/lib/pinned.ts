@@ -122,6 +122,15 @@ export function unpinTiming(end: number | null, { autoUnpin, unpinAfter }: { aut
   return { unpinAt, expired: answered && unpinAt !== null && now >= unpinAt };
 }
 
+// How long past its unpin time a pin is let go before any answer comes: longer than any trip runs
+// late against the times last seen. So a pin from long ago is gone as the app opens, rather than
+// showing until the server answers and then vanishing (J, 2026-11-18).
+export const LONG_ENDED_MS = 60 * 60 * 1000;
+export function longEnded(pin: Pin, settings: { autoUnpin: boolean; unpinAfter: number }, nowMs: number) {
+  const { unpinAt } = unpinTiming(pin.ends, settings, { answered: false, waiting: false, now: nowMs });
+  return unpinAt !== null && nowMs >= unpinAt + LONG_ENDED_MS;
+}
+
 // A trip the schedule lacks is known only by the feed, which drops each stop once the vehicle has
 // passed it, and the trip once it has ended. Such a stop, or leg, keeps the time last seen, so
 // boarding does not wipe the trip. `end` is where the second leg ends now, and a kept arrival

@@ -1,7 +1,7 @@
 import { deepStrictEqual, strictEqual } from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Connection, Departure, PinnedTrip, TripResponse } from '../../../shared/api.ts';
-import { pinOf, pinToastText, pinnedDestination, pinnedEnd, pinnedFor, pinnedNow, pinnedPhase, pinnedTransfer, samePin, scheduledAt, steadyPinned, unpinTiming } from './pinned.ts';
+import { LONG_ENDED_MS, longEnded, pinOf, pinToastText, pinnedDestination, pinnedEnd, pinnedFor, pinnedNow, pinnedPhase, pinnedTransfer, samePin, scheduledAt, steadyPinned, unpinTiming } from './pinned.ts';
 
 // BART from Montgomery at 8:00, off at 24th St at 8:08, then the 48 there at 8:17 to Potrero at 8:27.
 const trip: PinnedTrip = {
@@ -227,4 +227,15 @@ test('a pin unpins the set time after it ends, but never while a vehicle of it h
   deepStrictEqual(unpinTiming(1000, { autoUnpin: true, unpinAfter: 5 }, { answered: true, waiting: false, now: 1_200_000 }), { unpinAt: 1_300_000, expired: false });
   // Times from before an answer came never unpin.
   deepStrictEqual(unpinTiming(1000, setting, { answered: false, waiting: false, now: 2_000_000 }).expired, false);
+});
+
+test('a pin long past its unpin time goes before any answer comes, but not while the trip could still be running late, nor with unpinning off', () => {
+  // Ends at 1000 s, unpins half an hour later.
+  const pin = { second: { trip: 'SF:m3', board: 'SF:13477' }, at: 900, ends: 1000 };
+  const setting = { autoUnpin: true, unpinAfter: 30 };
+  const unpinAt = (1000 + 30 * 60) * 1000;
+  strictEqual(longEnded(pin, setting, unpinAt), false);
+  strictEqual(longEnded(pin, setting, unpinAt + LONG_ENDED_MS - 1), false);
+  strictEqual(longEnded(pin, setting, unpinAt + LONG_ENDED_MS), true);
+  strictEqual(longEnded(pin, { autoUnpin: false, unpinAfter: 30 }, unpinAt + 10 * LONG_ENDED_MS), false);
 });
