@@ -281,6 +281,13 @@ type MapLabel = { key: string; x: number; y: number; radius: number; name: strin
 // label's name can be set, fullest first, with the size of the label each makes.
 type Measured = { width: number; height: number; text: number; fits: Record<string, { lines: string[]; role: string[]; width: number; height: number; bare: boolean }[]>; blocked: Rect[] };
 
+// The buttons and hints over the map's corners, where they show, from the map's top left.
+const overMap = (frame: Element, map: DOMRect): Rect[] =>
+  [...frame.querySelectorAll<HTMLElement>('.tf-track__controls, .tf-map-recenter, .tf-map-hint')]
+    .map((element) => element.getBoundingClientRect())
+    .filter((rect) => rect.width > 0)
+    .map((rect) => ({ left: rect.left - map.left, top: rect.top - map.top, width: rect.width, height: rect.height }));
+
 // Whether the vehicle has passed a stop of its leg. An ended trip has passed every stop.
 const passedAt = (leg: TrackLeg, index: number) => (leg.nextIndex === null ? leg.missing === 'ended' : index < leg.nextIndex);
 
@@ -441,22 +448,33 @@ function LineMap({ legs, stops, label, rider, framedAt }: { legs: Drawn[]; stops
       }
       bold.label.remove();
       plain.label.remove();
-      // The buttons and hints over the map's corners, where they show.
-      const blocked = [...frame.querySelectorAll<HTMLElement>('.tf-track__controls, .tf-map-recenter, .tf-map-hint')]
-        .map((element) => element.getBoundingClientRect())
-        .filter((rect) => rect.width > 0)
-        .map((rect) => ({ left: rect.left - box.left, top: rect.top - box.top, width: rect.width, height: rect.height }));
       const text = parseFloat(getComputedStyle(document.documentElement).fontSize) / 16 || 1;
-      const now = { width: box.width, height: box.height, text, fits, blocked };
+      const now = { width: box.width, height: box.height, text, fits, blocked: overMap(frame, box) };
       setMeasured((before) => (JSON.stringify(before) === JSON.stringify(now) ? before : now));
     };
     measure();
-    // The map changes size with the sheet, and a label with the rider's text size.
+    // The map changes size with the sheet, and its labels with the rider's text size, which sends a
+    // resize (see text-size.ts). The labels themselves go unwatched: one takes a longer or shorter
+    // fit as the rider zooms, which changes nothing measured here, and measuring it all again then
+    // held up the pinch.
     const observer = new ResizeObserver(measure);
     observer.observe(svg);
-    for (const element of layer.current.querySelectorAll('.tf-track__label')) observer.observe(element);
-    return () => observer.disconnect();
-  }, [wording, map.moved, map.zoomed, map.hint]);
+    addEventListener('resize', measure);
+    return () => {
+      observer.disconnect();
+      removeEventListener('resize', measure);
+    };
+  }, [wording]);
+  // Recenter and the pinch hint come and go as the rider zooms and moves the map. Only the corners
+  // they take are measured again then, as measuring the labels' text too held up a pinch's first
+  // frame.
+  useLayoutEffect(() => {
+    const svg = map.ref.current;
+    const frame = svg?.parentElement;
+    if (!svg || !frame) return;
+    const blocked = overMap(frame, svg.getBoundingClientRect());
+    setMeasured((before) => (!before || JSON.stringify(before.blocked) === JSON.stringify(blocked) ? before : { ...before, blocked }));
+  }, [map.moved, map.zoomed, map.hint]);
   const lines = useMemo(() => legs.map(({ leg }) => thinned(leg.line)), legs.map(({ leg }) => leg.line));
   const placed = new Map<string, ReturnType<typeof placeLabels>[number]>();
   if (measured && measured.width > 0) {
