@@ -227,11 +227,14 @@ export function useMapView(whole: Box, maxZoom: number) {
       const { from } = gesture;
       // One finger moves only a zoomed map: zoomed out, it scrolls the page.
       if (touching.size === 1 && from.zoom <= 1) return;
-      const zoom = gesture.spread > 0 && spread > 0 ? from.zoom * (spread / gesture.spread) : from.zoom;
+      const { keep } = latest.current;
+      // Held to the zoom's limits first, so a pinch past them leaves the point under the fingers
+      // where it is, rather than sliding the map.
+      const zoom = keep({ ...from, zoom: gesture.spread > 0 && spread > 0 ? from.zoom * (spread / gesture.spread) : from.zoom }).zoom;
       const scale = gesture.scale * (zoom / from.zoom);
       const { mid } = frame();
       // The point that was under the fingers stays under them.
-      shown = latest.current.keep({ zoom, x: gesture.held.x - (at.x - mid.x) / scale, y: gesture.held.y - (at.y - mid.y) / scale });
+      shown = keep({ zoom, x: gesture.held.x - (at.x - mid.x) / scale, y: gesture.held.y - (at.y - mid.y) / scale });
       setMoved(shown);
       event.preventDefault();
     };
