@@ -157,6 +157,16 @@ export function savePin(search: Search, pin: Pin | null, place?: number) {
   for (const listener of pinListeners) listener();
 }
 
+// Lets go of every stored pin `gone` picks, those saved before `search` was kept included, which
+// the pin bar never shows, so never lets go of by itself, but their page shows again as it opens.
+export function dropPins(gone: (pin: Pin) => boolean) {
+  const all = readStored<Record<string, Pin>>('pins', {});
+  const kept = Object.fromEntries(Object.entries(all).filter(([, pin]) => !gone(pin)));
+  if (Object.keys(kept).length === Object.keys(all).length) return;
+  writeStored('pins', kept);
+  for (const listener of pinListeners) listener();
+}
+
 // Where a search's pin is among the pins, or -1.
 export const pinPlace = (search: Search) => Object.keys(readStored<Record<string, Pin>>('pins', {})).indexOf(searchId(search));
 

@@ -64,6 +64,26 @@ test('a pin written again keeps its place among the pins, and every change to th
   deepStrictEqual([told, loadPins()], [4, []]);
 });
 
+test('pins long past their unpin time go as the app opens, those saved before their search was kept too, and recent ones stay', async () => {
+  const { dropLongEnded } = await import('./pins.ts');
+  // In seconds, as pins keep their times.
+  const now = 1_000_000_000;
+  const hours = (n: number) => now - n * 3600;
+  const search = (from: string) => ({ from, to: 'b', fromLabel: from, toLabel: 'B' });
+  stored.set('transfers:pins', JSON.stringify({
+    'old>b': { second: { trip: 't', board: 's' }, at: hours(3), ends: hours(3), search: search('old') },
+    'legacy>b': { second: { trip: 't', board: 's' }, at: hours(3), ends: hours(3) },
+    'recent>b': { second: { trip: 't', board: 's' }, at: hours(0.5), ends: hours(0.5), search: search('recent') },
+  }));
+  let told = 0;
+  const stop = onPinsChange(() => told++);
+  dropLongEnded(now * 1000);
+  dropLongEnded(now * 1000);
+  stop();
+  deepStrictEqual([Object.keys(JSON.parse(stored.get('transfers:pins')!)), told], [['recent>b'], 1]);
+  stored.delete('transfers:pins');
+});
+
 test('a page keeping its pin with the search as it stands keeps times the pin bar wrote after the page read the pin', async () => {
   const { keepPinSearch } = await import('./pins.ts');
   const search = { from: 'a', to: 'b', fromLabel: 'A', toLabel: 'B' };

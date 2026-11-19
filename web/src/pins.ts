@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { longEnded, pinToastText, samePin } from './lib/pinned.ts';
-import { type Pin, type Search, loadPin, loadPins, loadSettings, onPinsChange, pinPlace, savePin, searchId } from './storage.ts';
+import { type Pin, type Search, dropPins, loadPin, loadPins, loadSettings, onPinsChange, pinPlace, savePin, searchId } from './storage.ts';
 
 // The pins as stored, read again whenever one changes (see onPinsChange), here or in another tab.
 function useStoredPins<T>(read: () => T) {
@@ -47,7 +47,7 @@ export const pinId = (pin: { search: Search }) => searchId(pin.search);
 // such a pin is never drawn.
 export function dropLongEnded(nowMs = Date.now()) {
   const settings = loadSettings();
-  for (const pin of loadPins()) if (longEnded(pin, settings, nowMs)) setPin(pin.search, null);
+  dropPins((pin) => longEnded(pin, settings, nowMs));
 }
 
 // Whether `pin` is still the one pinned to `search`, as stored now.
