@@ -265,7 +265,8 @@ const legWaiting = (leg: PinnedLeg | null | undefined, nowMs: number) => Boolean
 // What every pin shares as its times come: when the latest answer has seen it anew (`seen`, unlike
 // `known`, what the pin holds), its times are written back (`latest`), and the set time after its
 // `end` it unpins, with that setting on. Only once `answered` (see Polled), so times from long ago
-// cannot unpin a trip that is running late, nor be written over newer ones another screen saved.
+// cannot unpin a trip that is running late, nor be written over newer ones another screen saved,
+// unless they are so long ago that no trip runs that late (see longEnded).
 // The app's pin bar is the one owner of this, so each pin is kept once, wherever the rider is (see
 // PinBar.tsx). It changes the pin only while showing, as on Settings it does not poll, and only
 // while the pin is still the one stored, as the rider may have replaced it since this render.

@@ -257,6 +257,9 @@ button:disabled { opacity: .45; cursor: default; }
 .tf-version { margin-top: var(--s2); }
 
 /* ── route chip ────────────────────────────────────── */
+/* Tabular digits wherever a chip is, so one route's chip is one width in every line, those set in
+   proportional digits too (see .tf-l1). */
+.tf-chip { font-variant-numeric: tabular-nums; }
 .tf-chip { display: inline-flex; align-items: center; gap: var(--s1); padding: 0 var(--s2) 0 var(--s1); font-size: var(--fs-body); font-weight: var(--weight-bold); line-height: 1.5; white-space: nowrap; }
 .tf-chip--sm { font-size: var(--fs-meta); }
 .tf-chip svg { flex: none; }
@@ -306,15 +309,19 @@ button:disabled { opacity: .45; cursor: default; }
 /* Proportional digits, unlike the page's: a tabular 1 sits in the middle of a full digit's width,
    so a number starting with one started right of "min" under it. The column is left-aligned and
    of a set width, so a digit that changes moves only the number's right end. The check mark of a
-   trip that is done has room of its own on its left, trimmed so its stroke starts there too. */
+   pin that is done or has arrived has room of its own on its left, trimmed so its stroke starts
+   there too. */
 .tf-num__n { font-size: var(--fs-num); font-weight: var(--weight-bold); line-height: 1.75rem; letter-spacing: -0.01em; white-space: nowrap; font-variant-numeric: proportional-nums; }
 .tf-num__n--mark { margin-left: -0.05em; }
 /* Four characters or more, "100+" and "~125", are wider than the column at full size, so they are
    set a size down, on the same line, and with them every number of their list, so the rows of one
    list share one size. A word, "Now" and "Left", is too where the column is narrower (below). */
 :is(.tf-num__n, .tf-track__num-n).tf-num__n--long, :has(> .tf-row > .tf-num > .tf-num__n--long) > .tf-row > .tf-num > .tf-num__n { font-size: var(--fs-lead); }
-/* On a line as tall as the quieter line beside it, so "min" sits on that line's baseline. */
-.tf-num__u { font-size: var(--fs-meta); line-height: calc(1.4 * var(--fs-body)); color: var(--muted); white-space: nowrap; }
+.tf-num__u { font-size: var(--fs-meta); line-height: 1.3; color: var(--muted); white-space: nowrap; }
+/* Beside a row's quieter second line, a countdown's "min" and "transfer" are on a line as tall as
+   that one, so they sit on its baseline. That line is as tall as theirs already, so the row keeps
+   its height. A row with no second line, and a clock time's AM or PM, keep their own. */
+.tf-row:has(.tf-l2) :is(.tf-num__n + .tf-num__u, .tf-end__n + .tf-end__u), .tf-band__end > .tf-end__u { line-height: calc(1.4 * var(--fs-body)); }
 /* A clock time in the number column, where a step has no countdown (see Clock): the time where a
    row has its number, over "AM" or "PM" where it has its unit. At this size the widest, "~12:59",
    fits the column on every phone, so a step's text starts where a row's does. */
@@ -357,7 +364,7 @@ button:disabled { opacity: .45; cursor: default; }
 .tf-l2 strong { color: var(--text); }
 .tf-end { display: flex; flex-direction: column; align-items: flex-end; text-align: right; }
 .tf-end__n { font-size: var(--fs-title); font-weight: var(--weight-bold); line-height: 1.75rem; white-space: nowrap; }
-.tf-end__u { font-size: var(--fs-meta); line-height: calc(1.4 * var(--fs-body)); color: var(--muted); }
+.tf-end__u { font-size: var(--fs-meta); line-height: 1.3; color: var(--muted); }
 .tf-end > svg { color: var(--muted); }
 /* The band's chevron sits beside "away", not under it, so the countdown is no taller than the
    time and status beside it, and every line below those runs the band's full width. A grid, so
@@ -672,8 +679,9 @@ button:disabled { opacity: .45; cursor: default; }
 .tf-alert--severe .tf-alert__title, .tf-alert[data-open="true"] .tf-alert__title { display: block; overflow: visible; }
 .tf-alert--severe .tf-alert__title { font-weight: var(--weight-bold); }
 .tf-alert__chev { display: flex; color: var(--muted); }
-/* In the middle of the title's first line. */
-.tf-alert__toggle .tf-alert__chev { margin-top: calc((1.4em - 1.125rem) / 2); }
+/* In the middle of the title's line, the first while the smaller kind above it is hidden: on a
+   folded alert that is not the boarding one. */
+.tf-alert:not(.tf-alert--severe)[data-open="false"] .tf-alert__toggle .tf-alert__chev > .tf-icon { margin-top: calc((1.4em - var(--shown)) / 2); }
 /* Under the title, on its text line: past the icon and its gap. */
 .tf-alert__body { padding: 0 var(--pad) var(--s3) calc(var(--pad) + 1.25rem + var(--s3)); text-wrap: pretty; overflow-wrap: break-word; }
 .tf-alert__body p { margin: 0 0 var(--s2); }

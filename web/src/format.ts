@@ -74,7 +74,8 @@ export const isOwlRoute = (route: { name: string; longName: string }) => /owl/i.
 
 // The class for a row's number that its column cannot fit at full size (see styles.css): four
 // characters or more, "100+" and "~125", are set a size down on every phone, and a word, "Now" and
-// "Left", on a narrow one. A done trip's check mark is a word, and a mark, set on the column's line.
+// "Left", on a narrow one. The check mark of a pin that is done or has arrived is a word, and a mark,
+// set on the column's line.
 export function numSize(n: unknown) {
   const text = typeof n === 'number' ? String(n) : typeof n === 'string' ? n : '';
   if (/\d/.test(text)) return text.length >= 4 ? ' tf-num__n--long' : '';

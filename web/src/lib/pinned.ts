@@ -115,8 +115,9 @@ export function pinnedFor(pin: Pin, data: TripResponse, dest: string | undefined
 }
 
 // When a pin unpins itself, with that setting on: the set time after its end, once an answer has
-// come (see useKeptPin in hooks.ts). Never while a vehicle of it has yet to leave the first stop of
-// its trip (`waiting`, see stillWaiting), whatever its times, even set to unpin at once.
+// come (see useKeptPin in hooks.ts), or long after it with none (see longEnded). Never while a
+// vehicle of it has yet to leave the first stop of its trip (`waiting`, see stillWaiting), whatever
+// its times, even set to unpin at once.
 export function unpinTiming(end: number | null, { autoUnpin, unpinAfter }: { autoUnpin: boolean; unpinAfter: number }, { answered, waiting, now }: { answered: boolean; waiting: boolean; now: number }) {
   const unpinAt = autoUnpin && end !== null && !waiting ? (end + unpinAfter * 60) * 1000 : null;
   return { unpinAt, expired: answered && unpinAt !== null && now >= unpinAt };
