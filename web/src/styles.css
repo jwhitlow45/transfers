@@ -259,8 +259,7 @@ button:disabled { opacity: .45; cursor: default; }
 /* ── route chip ────────────────────────────────────── */
 /* Tabular digits wherever a chip is, so one route's chip is one width in every line, those set in
    proportional digits too (see .tf-l1). */
-.tf-chip { font-variant-numeric: tabular-nums; }
-.tf-chip { display: inline-flex; align-items: center; gap: var(--s1); padding: 0 var(--s2) 0 var(--s1); font-size: var(--fs-body); font-weight: var(--weight-bold); line-height: 1.5; white-space: nowrap; }
+.tf-chip { display: inline-flex; align-items: center; gap: var(--s1); padding: 0 var(--s2) 0 var(--s1); font-size: var(--fs-body); font-weight: var(--weight-bold); font-variant-numeric: tabular-nums; line-height: 1.5; white-space: nowrap; }
 .tf-chip--sm { font-size: var(--fs-meta); }
 .tf-chip svg { flex: none; }
 .tf-chip .tf-chip__owl { margin-left: -1px; }

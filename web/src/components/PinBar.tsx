@@ -57,6 +57,8 @@ const tabId = (id: string) => `pin-tab-${id.replace(/[^\w-]/g, '_')}`;
 export function PinBar({ page, open, onOpen }: { page: Page; open: boolean; onOpen: (open: boolean) => void }) {
   const pins = usePins();
   const hidden = page.name === 'settings';
+  // With large text the page header scrolls away under the bar, so it names no pin (see barLine).
+  const large = useLargeText();
   const [reports, setReports] = useState<Record<string, PinReport>>({});
   const report: Report = useCallback((id, next) => setReports(({ [id]: _old, ...others }) => (next ? { ...others, [id]: next } : others)), []);
   // The tab the rider tapped, kept until that pin ends (see shownPin).
@@ -171,9 +173,7 @@ export function PinBar({ page, open, onOpen }: { page: Page; open: boolean; onOp
   const saved = loadSaved();
   const dismissed = new Set(loadDismissed().map(({ id }) => id));
   const many = pins.length > 1;
-  // The search whose page is showing, whose header names its pin, but for large text, where the
-  // header scrolls away under the bar (see barLine).
-  const large = useLargeText();
+  // The search whose page is showing, whose header names its pin.
   const own = 'search' in page && !large ? searchId(page.search) : null;
   const stale = shown.id ? (reports[shown.id]?.stale ?? null) : null;
   const feeds = pins.map((pin) => {
