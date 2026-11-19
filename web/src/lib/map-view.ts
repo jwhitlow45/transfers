@@ -7,9 +7,13 @@ import { readStored, writeStored } from '../storage.ts';
 export type View = { x: number; y: number; zoom: number };
 export type Box = { left: number; top: number; width: number; height: number };
 
-// A tap this soon after another, this near it, zooms in, as phones' own maps do.
+// A tap this soon after another lifts, this near it, zooms in, as phones' own maps do. A tap is
+// one finger alone, lifted this soon and this near where it went down, so a finger that pans the
+// map or pinches it never starts a double tap.
 const DOUBLE_TAP_MS = 300;
 const DOUBLE_TAP_PX = 24;
+const TAP_MS = 250;
+const TAP_PX = 10;
 // A button's zoom, or going back to the whole picture, eases there over this long.
 const EASE_MS = 200;
 // Zoomed out all the way, within rounding.
@@ -56,6 +60,34 @@ export function keyView(view: View, event: { key: string; altKey: boolean; ctrlK
   else return undefined;
   const kept = keep(next);
   return kept.zoom <= WHOLE ? null : kept;
+}
+
+// Tells a double tap from the fingers that pan and pinch the map, which also go down and up, often
+// in quick turns and in about the same place.
+export function doubleTaps() {
+  // The finger down that may yet be a tap, and when and where the last tap was.
+  let tapping: { id: number; at: number; x: number; y: number } | null = null;
+  let last = { at: -Infinity, x: 0, y: 0 };
+  return {
+    // Whether a finger put down, with `fingers` down now in all, is a double tap's second.
+    down(id: number, at: number, x: number, y: number, fingers: number) {
+      if (fingers === 1 && at - last.at < DOUBLE_TAP_MS && Math.hypot(x - last.x, y - last.y) < DOUBLE_TAP_PX) {
+        last = { at: -Infinity, x: 0, y: 0 };
+        tapping = null;
+        return true;
+      }
+      tapping = fingers === 1 ? { id, at, x, y } : null;
+      return false;
+    },
+    move(id: number, x: number, y: number) {
+      if (tapping?.id === id && Math.hypot(x - tapping.x, y - tapping.y) > TAP_PX) tapping = null;
+    },
+    // `lifted` is false for a finger the browser took over, as to scroll the page.
+    up(id: number, at: number, lifted: boolean) {
+      if (tapping?.id === id && lifted && at - tapping.at < TAP_MS) last = { at, x: tapping.x, y: tapping.y };
+      tapping = null;
+    },
+  };
 }
 
 // The fingers that started on the map, its lines and markers included: a touch belongs to whatever
@@ -135,7 +167,7 @@ export function useMapView(whole: Box, maxZoom: number) {
     // The gesture under way: the view it started from, the point it holds under the fingers, and
     // their spread, in screen pixels.
     let gesture: { from: View; spread: number; held: { x: number; y: number }; scale: number } | null = null;
-    let lastTap = { at: 0, x: 0, y: 0 };
+    const taps = doubleTaps();
     // The view the fingers last moved the map to, through every finger lifted and put down until
     // the last is lifted, or null when they have not moved it.
     let shown: View | null = null;
@@ -166,9 +198,7 @@ export function useMapView(whole: Box, maxZoom: number) {
       svg.setPointerCapture?.(event.pointerId);
       cancelAnimationFrame(easing.current);
       // A second tap in the same place zooms in there.
-      const now = performance.now();
-      if (touching.size === 1 && now - lastTap.at < DOUBLE_TAP_MS && Math.hypot(event.clientX - lastTap.x, event.clientY - lastTap.y) < DOUBLE_TAP_PX) {
-        lastTap = { at: 0, x: 0, y: 0 };
+      if (taps.down(event.pointerId, performance.now(), event.clientX, event.clientY, touching.size)) {
         gesture = null;
         const { view: current, keep } = latest.current;
         const zoom = keep({ ...current, zoom: current.zoom * 2 }).zoom;
@@ -177,11 +207,11 @@ export function useMapView(whole: Box, maxZoom: number) {
         latestEase.current(keep(zoomAbout(current, { x: event.clientX - mid.x, y: event.clientY - mid.y }, scale, zoom)));
         return;
       }
-      lastTap = { at: now, x: event.clientX, y: event.clientY };
       begin();
     };
     const up = (event: PointerEvent) => {
       if (!touching.delete(event.pointerId)) return;
+      taps.up(event.pointerId, performance.now(), event.type === 'pointerup');
       // The finger still down carries on from where the map is.
       if (touching.size > 0) return begin();
       if (shown && shown.zoom <= WHOLE) setMoved(null);
@@ -192,6 +222,7 @@ export function useMapView(whole: Box, maxZoom: number) {
       if (!touching.has(event.pointerId) || !gesture) return;
       if (event.pointerType === 'mouse' && event.buttons === 0) return up(event);
       touching.set(event.pointerId, { x: event.clientX, y: event.clientY });
+      taps.move(event.pointerId, event.clientX, event.clientY);
       const { at, spread } = fingers();
       const { from } = gesture;
       // One finger moves only a zoomed map: zoomed out, it scrolls the page.

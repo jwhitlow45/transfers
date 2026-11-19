@@ -1,6 +1,6 @@
 import { deepStrictEqual, strictEqual } from 'node:assert/strict';
 import { test } from 'node:test';
-import { fingersOn, keepIn, keyView, zoomAbout } from './map-view.ts';
+import { doubleTaps, fingersOn, keepIn, keyView, zoomAbout } from './map-view.ts';
 
 const whole = { left: -100, top: -50, width: 200, height: 100 };
 
@@ -51,4 +51,52 @@ test('keys zoom about the middle, move a zoomed map a fifth of what it shows, an
   // plus stays.
   strictEqual(keyView(zoomed, press('-'), whole, keep), null);
   deepStrictEqual(keyView({ x: 0, y: 0, zoom: 4 }, press('+'), whole, keep), { x: 0, y: 0, zoom: 4 });
+});
+
+test('a quick second tap near the first is a double tap, and fingers that pan or pinch never start one', () => {
+  // Each tap is down and up 60 ms later, unmoved, at `at` ms.
+  const tap = (taps: ReturnType<typeof doubleTaps>, at: number, x = 100, id = at) => {
+    const second = taps.down(id, at, x, 100, 1);
+    taps.up(id, at + 60, true);
+    return second;
+  };
+  let taps = doubleTaps();
+  strictEqual(tap(taps, 0), false);
+  strictEqual(tap(taps, 200), true);
+  // The double tap's own second tap does not start another.
+  strictEqual(tap(taps, 400), false);
+
+  // Too slow, too far apart, or held too long.
+  taps = doubleTaps();
+  tap(taps, 0);
+  strictEqual(tap(taps, 500), false);
+  taps = doubleTaps();
+  tap(taps, 0);
+  strictEqual(tap(taps, 200, 140), false);
+  taps = doubleTaps();
+  taps.down(1, 0, 100, 100, 1);
+  taps.up(1, 400, true);
+  strictEqual(tap(taps, 500), false);
+
+  // A quick pan, then a quick tap where it started.
+  taps = doubleTaps();
+  taps.down(1, 0, 100, 100, 1);
+  taps.move(1, 170, 100);
+  taps.up(1, 70, true);
+  strictEqual(tap(taps, 110), false);
+
+  // A pinch's fingers, put down again in the same places.
+  taps = doubleTaps();
+  taps.down(1, 0, 100, 100, 1);
+  taps.down(2, 20, 160, 100, 2);
+  taps.up(2, 80, true);
+  taps.up(1, 90, true);
+  strictEqual(tap(taps, 150), false);
+  strictEqual(taps.down(5, 300, 160, 100, 1), false);
+
+  // A finger the browser took over to scroll the page.
+  taps = doubleTaps();
+  taps.down(1, 0, 100, 100, 1);
+  taps.up(1, 60, false);
+  strictEqual(tap(taps, 150), false);
 });
