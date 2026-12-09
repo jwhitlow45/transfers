@@ -1,4 +1,4 @@
-import type { AgencyId, Route, Stop } from '../../shared/api.ts';
+import type { AgencyId, Crowding, Route, Stop } from '../../shared/api.ts';
 
 import { chipLabel } from '../../shared/labels.ts';
 import { clock, PACIFIC, stillWaiting } from './format.ts';
@@ -24,6 +24,12 @@ export const vehicleAt = (route: Route | undefined, at: number) => `${route ? ch
 export const pinLabel = (...vehicles: (readonly [Route | undefined, number])[]) => vehicles.map(([route, at]) => `the ${route ? chipLabel(route) : 'vehicle'} at ${clock(at)}`).join(' to ');
 
 export const spokenRoute = (route: Route) => (route.agency === 'BA' ? `BART ${route.name} line` : `${agencyName(route)} ${route.name}`);
+
+// How full a vehicle is, in words: shown beside its people on its map, and said in a spoken summary
+// after its status, as ", a few seats". Nothing is said where its agency does not report it.
+export const CROWDING_WORDS: Record<Crowding, string> = { seats: 'Seats free', few: 'Few seats', standing: 'Standing room', full: 'Full' };
+const CROWDING_SPOKEN: Record<Crowding, string> = { seats: 'seats free', few: 'a few seats', standing: 'standing room only', full: 'full' };
+export const spokenCrowding = (crowding: Crowding | undefined) => (crowding ? `, ${CROWDING_SPOKEN[crowding]}` : '');
 
 // The agency's own page for a stop, with its live arrivals: SFMTA's for a Muni stop, by the code
 // on its sign, and bart.gov's for a BART station. SamTrans and Golden Gate have no page per stop.

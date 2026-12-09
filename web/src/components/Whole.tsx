@@ -73,8 +73,9 @@ export const Name = ({ text }: { text: string }) => <Whole class="tf-name">{join
 
 // "→ Airport": where something heads, the arrow joined to the name's first word, so it never
 // ends a line, and a long name's later lines starting under that word, not under the arrow (see
-// .tf-to). `spoken` is what a screen reader hears for the arrow, such as "toward ".
-export const Toward = ({ text, spoken }: { text: string; spoken?: string }) => (
+// .tf-to). `spoken` is what a screen reader hears for the arrow, such as "toward ". `after`, such
+// as how full the vehicle is, is joined to the name's last word the same way.
+export const Toward = ({ text, spoken, after }: { text: string; spoken?: string; after?: ComponentChildren }) => (
   <span class="tf-to">
     <Whole class="tf-name">
       <span class="tf-to__arrow" aria-hidden="true">
@@ -84,6 +85,12 @@ export const Toward = ({ text, spoken }: { text: string; spoken?: string }) => (
       {/* A word joiner: no line breaks between the arrow and the word after it. */}
       {'\u2060'}
       {joinPairs(text)}
+      {after && (
+        <>
+          {'\u2060'}
+          {after}
+        </>
+      )}
     </Whole>
   </span>
 );

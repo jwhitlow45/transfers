@@ -7,8 +7,9 @@ import { type CardContext, listedConnections, tripSeconds, tripStart } from '../
 import { useSettings } from '../settings.tsx';
 import { walkSeconds } from '../../../shared/walk.ts';
 import { TimeLink } from '../track.tsx';
-import { chipLabel, pinLabel, shortStopName, spokenRoute, statusAt, statusOf, vehicleAt } from '../view.ts';
+import { chipLabel, pinLabel, shortStopName, spokenCrowding, spokenRoute, statusAt, statusOf, vehicleAt } from '../view.ts';
 import { Collapse } from './Collapse.tsx';
+import { WithCrowding } from './Crowding.tsx';
 import { ConnectionRow, connectionMap } from './ConnectionRow.tsx';
 import { Departed } from './Departed.tsx';
 import { Dots } from './Dots.tsx';
@@ -80,6 +81,8 @@ export function DepartureCard({ departure, group, next, alightName, noun, walk, 
   const tripMinutes = trip === null ? null : Math.max(1, Math.round(trip / 60));
   const tripScheduled = destinationScheduled || (!walk && tripStart(departure, context.now)?.live === false);
   const toward = departure.toward ? `To ${departure.toward}` : null;
+  // How full a vehicle gone is no longer matters to the rider.
+  const crowding = left ? undefined : departure.crowding;
   const count = departure.connections.length;
   // The transfer whose map the band's time opens, with both vehicles on it: the one pinned, or else
   // the next to leave From that the rider can make, then any next to leave, or with all of them
@@ -97,7 +100,7 @@ export function DepartureCard({ departure, group, next, alightName, noun, walk, 
   const summary = [`${count} ${noun[count === 1 ? 0 : 1]}`, gone > 0 && `${gone} departed`, countdowns.length > 0 && `in ${shownCountdowns}\u00a0min`];
   const spokenDestination = destinationName && departure.destination ? `${destinationName} ${clock(departure.destination)}${destinationScheduled ? ' scheduled' : ''}` : null;
   const spoken =
-    `${route ? spokenRoute(route) : 'Departure'} at ${clock(departure.at)}, ${status.label}, ` +
+    `${route ? spokenRoute(route) : 'Departure'} at ${clock(departure.at)}, ${status.label}${spokenCrowding(crowding)}, ` +
     `${away ? away.toLowerCase() : notStarted ? `at least ${minuteCount(Math.max(1, minutes))} away` : `${minuteCount(minutes)} away`}${toward ? `, ${toward.toLowerCase()}` : ''}${spokenDestination ? `, reaches ${spokenDestination}` : ''}${tripMinutes !== null ? `, a ${tripScheduled ? 'scheduled ' : ''}${tripMinutes} minute trip` : ''}.` +
     (walk ? (walkPinned ? ' Pinned.' : '') : ` ${count} connecting ${noun[count === 1 ? 0 : 1]}${expanded ? '' : [gone > 0 && `, ${gone} already left`, countdowns.length > 0 && `, leaving in ${spokenCountdowns} minutes`].filter(Boolean).join('')}.`);
   // The spoken summary says everything shown, so screen readers skip the shown text and reach
@@ -126,21 +129,23 @@ export function DepartureCard({ departure, group, next, alightName, noun, walk, 
         <span class="tf-band__line">
           <RouteChip route={route} size="band" color={color} hidden />
           <span class="tf-band__time">
-            {leadMap ? (
-              <TimeLink {...leadMap}>{clock(departure.at)}</TimeLink>
-            ) : (
-              <TimeLink
-                trip={departure.trip}
-                stop={context.data.stops[group.board]}
-                title={vehicleAt(route, departure.at)}
-                color={color}
-                // A route already at From is boarded there.
-                marks={[{ stop: group.board, kind: 'yours' }]}
-                {...(walk ? { pin: { pinned: walkPinned, label: walkPinLabel, set: setWalkPinned } } : {})}
-              >
-                {clock(departure.at)}
-              </TimeLink>
-            )}
+            <WithCrowding level={crowding}>
+              {leadMap ? (
+                <TimeLink {...leadMap}>{clock(departure.at)}</TimeLink>
+              ) : (
+                <TimeLink
+                  trip={departure.trip}
+                  stop={context.data.stops[group.board]}
+                  title={vehicleAt(route, departure.at)}
+                  color={color}
+                  // A route already at From is boarded there.
+                  marks={[{ stop: group.board, kind: 'yours' }]}
+                  {...(walk ? { pin: { pinned: walkPinned, label: walkPinLabel, set: setWalkPinned } } : {})}
+                >
+                  {clock(departure.at)}
+                </TimeLink>
+              )}
+            </WithCrowding>
           </span>
         </span>
         {/* Every status, the Scheduled tag too, has the line under the time, as in every row. */}

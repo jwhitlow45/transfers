@@ -256,6 +256,20 @@ button:disabled { opacity: .45; cursor: default; }
 .tf-force-refresh { width: 100%; margin-top: var(--s2); font-weight: var(--weight-bold); }
 .tf-version { margin-top: var(--s2); }
 
+/* How full a vehicle is (see Crowding.tsx). Its people are set inline, as a glyph in the line of
+   text they stand in, so they share its baseline whatever the line's height or alignment: 0.9em
+   tall, their ink spans the capitals' height, and lowered 0.08em their feet stand on the baseline.
+   No text-indent of its own, as one inherited from a name that hangs its arrow (.tf-to) would
+   shift the people back over the name. */
+.tf-crowd { display: inline-block; color: var(--muted); white-space: nowrap; text-indent: 0; }
+.tf-crowd__people { width: calc(28 / 24 * 0.9em); height: 0.9em; vertical-align: -0.08em; }
+.tf-crowd__words { margin-inline-start: var(--s1); }
+/* Kept with the time or name before it (see WithCrowding and Toward), a title line's gap apart. */
+.tf-timed { white-space: nowrap; }
+:is(.tf-timed, .tf-to) .tf-crowd { margin-inline-start: var(--s2); }
+.tf-crowd__faint { opacity: .3; }
+.tf-crowd--full { color: var(--late); }
+
 /* ── route chip ────────────────────────────────────── */
 /* Tabular digits wherever a chip is, so one route's chip is one width in every line, those set in
    proportional digits too (see .tf-l1). */
@@ -287,6 +301,8 @@ button:disabled { opacity: .45; cursor: default; }
 /* Pinned, in words, under a pinned row's status. */
 .tf-tag-pinned { display: inline-flex; align-items: center; gap: var(--s1); color: var(--accent-ink); font-weight: var(--weight-bold); white-space: nowrap; }
 .tf-band .tf-tag-pinned { color: var(--on-field); }
+.tf-band .tf-crowd { color: var(--on-field-muted); }
+.tf-band .tf-crowd--full { color: var(--on-field-late); }
 /* A line of warning under a card's rows (see Warnline). */
 .tf-warnline { display: flex; align-items: flex-start; gap: var(--s2); margin: 0; font-weight: var(--weight-bold); }
 .tf-warnline svg { flex: none; margin-top: 0.15em; }

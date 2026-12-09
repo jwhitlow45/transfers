@@ -2,12 +2,13 @@ import type { ComponentChildren } from 'preact';
 import type { NearbyArrival, NearbyStop, Route, Stop } from '../../../shared/api.ts';
 import { atLeast, clock, minutesUntil, stillWaiting } from '../format.ts';
 import { TimeLink, type PinAction } from '../track.tsx';
-import { pinLabel, spokenRoute, statusAt, vehicleAt } from '../view.ts';
+import { pinLabel, spokenCrowding, spokenRoute, statusAt, vehicleAt } from '../view.ts';
 import { PinToggle } from './PinToggle.tsx';
 import { RouteChip } from './RouteChip.tsx';
 import { PinnedTag, StatusTag } from './StatusTag.tsx';
 import { Num } from './Countdown.tsx';
 import { Toward } from './Whole.tsx';
+import { WithCrowding } from './Crowding.tsx';
 
 // Nearby's rows and a stop's page share these: a heading and a card for each route and direction
 // boarding at a stop, and a row for each arrival.
@@ -60,7 +61,7 @@ export function ArrivalItem({ arrival, route, chip, stop, board, now, pin }: {
   const notStarted = stillWaiting(arrival.at, now, arrival.notStarted);
   const soon = minutes < 1 && !notStarted;
   const count = Math.max(1, minutes);
-  const spoken = `${chip && route ? `${spokenRoute(route)}, ` : ''}${soon ? 'Arriving now' : `In ${notStarted ? 'at least ' : ''}${count} minute${count === 1 ? '' : 's'}`}, ${clock(arrival.at)}, ${status.label.toLowerCase()}.${pin?.pinned ? ' Pinned.' : ''}`;
+  const spoken = `${chip && route ? `${spokenRoute(route)}, ` : ''}${soon ? 'Arriving now' : `In ${notStarted ? 'at least ' : ''}${count} minute${count === 1 ? '' : 's'}`}, ${clock(arrival.at)}, ${status.label.toLowerCase()}${spokenCrowding(arrival.crowding)}.${pin?.pinned ? ' Pinned.' : ''}`;
   return (
     <li class={`tf-row${pin?.pinned ? ' tf-row--pinned' : ''}`}>
       <span class="tf-sr">{spoken}</span>
@@ -71,9 +72,11 @@ export function ArrivalItem({ arrival, route, chip, stop, board, now, pin }: {
         <div class="tf-rb__main">
           <div class="tf-l1">
             {chip && <RouteChip route={route} size="sm" label={route?.agency === 'BA' ? route.name : undefined} hidden />}
-            <TimeLink trip={arrival.trip} stop={stop} title={vehicleAt(route, arrival.at)} marks={[{ stop: board, kind: 'yours' }]} pin={action}>
-              {clock(arrival.at)}
-            </TimeLink>
+            <WithCrowding level={arrival.crowding}>
+              <TimeLink trip={arrival.trip} stop={stop} title={vehicleAt(route, arrival.at)} marks={[{ stop: board, kind: 'yours' }]} pin={action}>
+                {clock(arrival.at)}
+              </TimeLink>
+            </WithCrowding>
           </div>
           <div class="tf-l2" aria-hidden="true">
             <StatusTag status={status} plain />

@@ -69,6 +69,10 @@ test('until the answer for a new pin arrives, the results it was pinned from sta
   // A first vehicle the schedule lacks says so, so its map is not asked for.
   const added = { ...data, groups: data.groups.map((group) => ({ ...group, departures: group.departures.map((d) => ({ ...d, connections: d.connections.map((c) => ({ ...c, added: true as const })) })) })) };
   strictEqual(pinnedFor(pin, added, 'SF:13500')?.first?.added, true);
+  // How full each vehicle is comes with it, where the results say.
+  const crowded = { ...data, groups: data.groups.map((group) => ({ ...group, departures: group.departures.map((d) => ({ ...d, crowding: 'few' as const })) })) };
+  const withCrowding = pinnedFor(pin, crowded, 'SF:13500')!;
+  deepStrictEqual([withCrowding.first?.crowding, withCrowding.second?.crowding], [undefined, 'few']);
   // The server's answer wins once it is for this pin.
   const { ends: _, ...asked } = pin;
   strictEqual(pinnedFor(pin, { ...data, pinned: trip, pin: asked }, 'SF:13500'), trip);

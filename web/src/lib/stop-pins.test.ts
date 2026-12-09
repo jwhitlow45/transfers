@@ -30,6 +30,8 @@ test("the server's answer for the pin places its vehicle, canceled or past the l
   const answered = (second: typeof leg | null, named = asked) => ({ ...data, rows: [{ ...row, arrivals: [] }], pinned: { second }, pin: named }) as StopResponse;
   deepStrictEqual(pinnedArrival(pin, answered(leg)), { arrival: { trip: 'SF:t1', route: 'SF:48', at: 1_300, delay: 420, live: true }, canceled: false, lost: false });
   strictEqual(pinnedArrival(pin, answered({ ...leg, canceled: true } as typeof leg)).canceled, true);
+  // How full its vehicle is comes with it.
+  strictEqual(pinnedArrival(pin, answered({ ...leg, crowding: 'few' } as typeof leg)).arrival?.crowding, 'few');
   deepStrictEqual(pinnedArrival(pin, answered(null)), { arrival: null, canceled: false, lost: true });
   // An answer stored for the pin before this one falls back to the stop's times.
   deepStrictEqual(pinnedArrival(pin, { ...answered(null, { ...asked, at: 1 }), rows: [row] }).arrival, row.arrivals[0]);

@@ -1,7 +1,7 @@
 import { deepStrictEqual, strictEqual } from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Stop } from '../../shared/api.ts';
-import { statusAt, statusOf, stopPage } from './view.ts';
+import { spokenCrowding, statusAt, statusOf, stopPage } from './view.ts';
 
 const stop = (fields: Partial<Stop>): Stop => ({ key: 'SF:15405', agency: 'SF', code: '15405', name: 'Mission St & 16th St', direction: null, mode: 'bus', ...fields });
 
@@ -35,4 +35,11 @@ test('a status beside a countdown says not left only while the vehicle is held a
   strictEqual(statusAt(at, (at + 32 * 60) * 1000, 0, true, false, true).label, 'On time');
   // Canceled and scheduled come first, as in statusOf.
   strictEqual(statusAt(at, at * 1000, null, false, false, true).label, 'Scheduled');
+});
+
+test('how full a vehicle is follows its status in a spoken summary, and says nothing where unreported', () => {
+  deepStrictEqual(
+    (['seats', 'few', 'standing', 'full', undefined] as const).map(spokenCrowding),
+    [', seats free', ', a few seats', ', standing room only', ', full', ''],
+  );
 });

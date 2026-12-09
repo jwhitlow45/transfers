@@ -95,6 +95,7 @@ export function pinnedFor(pin: Pin, data: TripResponse, dest: string | undefined
       live: departure.live,
       ...(departure.canceled ? { canceled: true } : {}),
       ...(departure.notStarted ? { notStarted: true } : {}),
+      ...(departure.crowding ? { crowding: departure.crowding } : {}),
     };
     if (!pin.first) return { second };
     const connection = departure.connections.find(({ trip, alight }) => trip === pin.first!.trip && (alight ?? group.alight) === pin.first!.alight);
@@ -108,6 +109,7 @@ export function pinnedFor(pin: Pin, data: TripResponse, dest: string | undefined
       live: connection.live,
       ...(connection.notStarted ? { notStarted: true } : {}),
       ...(connection.added ? { added: true } : {}),
+      ...(connection.crowding ? { crowding: connection.crowding } : {}),
     };
     return { first, second };
   }

@@ -1,6 +1,7 @@
 import { useId, useState } from 'preact/hooks';
 import type { Journey, JourneyLeg, JourneysResponse, RideLeg } from '../../../shared/journeys.ts';
 import { Collapse } from '../components/Collapse.tsx';
+import { WithCrowding } from '../components/Crowding.tsx';
 import { Clock, Num } from '../components/Countdown.tsx';
 import { EmptyState } from '../components/EmptyState.tsx';
 import { Dots } from '../components/Dots.tsx';
@@ -10,7 +11,7 @@ import { Approx, StatusTag } from '../components/StatusTag.tsx';
 import { approx, approxMinutes, atLeast, clock, minutesUntil, stillWaiting } from '../format.ts';
 import { IconFold, IconGerbil } from '../icons/ui.tsx';
 import { TimeLink } from '../track.tsx';
-import { shortStopName, spokenRoute, statusOf, vehicleAt } from '../view.ts';
+import { shortStopName, spokenCrowding, spokenRoute, statusOf, vehicleAt } from '../view.ts';
 import './journeys.css';
 
 export type JourneyListProps = { data: JourneysResponse; now: number; toLabel: string };
@@ -205,7 +206,10 @@ function Step({ leg, at, scheduled, data, lastRide }: { leg: JourneyLeg; at: num
           <Name text={`Toward ${leg.toward}`} />
         </span>
         <span class="tf-l2">
-          <StatusTag status={statusOf(leg.departDelay, leg.live, false, leg.notStarted)} plain />
+          <WithCrowding level={leg.crowding}>
+            <StatusTag status={statusOf(leg.departDelay, leg.live, false, leg.notStarted)} plain />
+          </WithCrowding>
+          {leg.crowding && <span class="tf-sr">{spokenCrowding(leg.crowding)}</span>}
         </span>
         <Dots
           class="tf-l2"

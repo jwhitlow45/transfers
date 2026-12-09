@@ -43,12 +43,13 @@ import {
   saveSaved,
   searchId,
 } from '../storage.ts';
-import { chipLabel, dayLabel, stopLabel } from '../view.ts';
+import { chipLabel, dayLabel, spokenCrowding, stopLabel } from '../view.ts';
 import { AppLink } from '../components/AppLink.tsx';
 import { topUnderHeader } from '../lib/scroll.ts';
 import { tripPath } from '../../../shared/paths.ts';
 import { Warnline } from '../components/StatusTag.tsx';
 import { Num } from '../components/Countdown.tsx';
+import { Crowding } from '../components/Crowding.tsx';
 import { rowKey } from '../components/RouteCard.tsx';
 import { Dots } from '../components/Dots.tsx';
 
@@ -720,7 +721,7 @@ function SavedStop({ search, now, pulls, editing, onMove, canMoveUp, canMoveDown
   const live = useHomeLive(polled, `saved:${search.id}`, pulls, onReport, now);
   const serverNow = live.now;
   const rows = (data?.rows ?? [])
-    .map((row) => ({ row, times: row.arrivals.filter(({ at, notStarted }) => minutesUntil(at, serverNow) >= 0 || stillWaiting(at, serverNow, notStarted)).map(({ at, live, notStarted }) => ({ minutes: minutesUntil(at, serverNow), scheduled: !live, notStarted: notStarted === true })).slice(0, 3) }))
+    .map((row) => ({ row, times: row.arrivals.filter(({ at, notStarted }) => minutesUntil(at, serverNow) >= 0 || stillWaiting(at, serverNow, notStarted)).map(({ at, live, notStarted, crowding }) => ({ minutes: minutesUntil(at, serverNow), scheduled: !live, notStarted: notStarted === true, crowding })).slice(0, 3) }))
     .filter(({ times }) => times.length > 0)
     .slice(0, 3);
   return (
@@ -745,10 +746,10 @@ function SavedStop({ search, now, pulls, editing, onMove, canMoveUp, canMoveDown
           // BART's lines through one platform go by one chip, as their rider takes whichever comes.
           const routes = row.routes.map((key) => data!.routes[key]).filter((route) => route !== undefined);
           const chips = routes.filter((route, index) => routes.findIndex((other) => chipLabel(other) === chipLabel(route)) === index);
-          const [first, ...later] = times as [Later, ...Later[]];
+          const [first, ...later] = times as [(typeof times)[number], ...Later[]];
           const now = first.minutes < 1 && !first.scheduled && !first.notStarted;
           const count = Math.max(1, first.minutes);
-          const spoken = `${chips.map(chipLabel).join(', ')} toward ${row.headsign}, ${now ? 'arriving now' : `in ${first.scheduled ? 'a scheduled ' : first.notStarted ? 'at least ' : ''}${count} minute${count === 1 ? '' : 's'}`}.${laterSpoken(later)}`;
+          const spoken = `${chips.map(chipLabel).join(', ')} toward ${row.headsign}, ${now ? 'arriving now' : `in ${first.scheduled ? 'a scheduled ' : first.notStarted ? 'at least ' : ''}${count} minute${count === 1 ? '' : 's'}`}${spokenCrowding(first.crowding)}.${laterSpoken(later)}`;
           return (
             <div key={rowKey(row)} class="tf-row">
               <span class="tf-sr">{spoken}</span>
@@ -759,7 +760,7 @@ function SavedStop({ search, now, pulls, editing, onMove, canMoveUp, canMoveDown
                     {chips.map((route) => (
                       <RouteChip key={route.key} route={route} />
                     ))}
-                    <Toward text={row.headsign} />
+                    <Toward text={row.headsign} after={first.crowding && <Crowding level={first.crowding} />} />
                   </div>
                   {later.length > 0 && <div class="tf-l2">{laterText(later)}</div>}
                 </div>

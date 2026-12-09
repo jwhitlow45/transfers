@@ -1,13 +1,13 @@
-import type { Alert, Route, TripResponse } from '../../../shared/api.ts';
+import type { Alert, Crowding, Route, TripResponse } from '../../../shared/api.ts';
 import { approxMinutes, atLeast, clock, clockOrDay, minutesUntil, stillWaiting } from '../format.ts';
 import type { Pin, Search } from '../storage.ts';
-import { type Status, chipLabel, pinLabel, shortStopName, statusAt, vehicleAt, windowText } from '../view.ts';
+import { type Status, chipLabel, pinLabel, shortStopName, spokenCrowding, statusAt, vehicleAt, windowText } from '../view.ts';
 import { type ConnectionTrack, connectionTrack } from './connection-map.ts';
 import { pinOf } from './pinned.ts';
 import { pageColors, pointId, ridesStraightTo, visibleDepartures } from './results.ts';
 
 // One vehicle of the next connection, for a saved card to draw as the results page does.
-export type Leg = { route: Route | undefined; at: number; status: Status };
+export type Leg = { route: Route | undefined; at: number; status: Status; crowding?: Crowding };
 // The soonest connection: minutes until it leaves, its vehicles, the minutes to make the
 // transfer (null when the route already stops at From, so there is none), whether those come from
 // the schedule alone, and the same in one line for screen readers. `pin` is the trip pinned from
@@ -95,8 +95,8 @@ export function summarize(search: Search, data: TripResponse | null, now: number
           minutes: minutesUntil(connection.departs, now),
           notStarted: stillWaiting(connection.departs, now, connection.notStarted),
           legs: [
-            { route: first, at: connection.departs, status: firstStatus },
-            { route: second, at: departure.at, status: secondStatus },
+            { route: first, at: connection.departs, status: firstStatus, crowding: connection.crowding },
+            { route: second, at: departure.at, status: secondStatus, crowding: departure.crowding },
           ],
           transfer: connection.transfer,
           transferScheduled,
@@ -104,7 +104,7 @@ export function summarize(search: Search, data: TripResponse | null, now: number
           pin: pinOf(departure, group.board, { connection, alight: map.offStop }),
           track: map.track,
           pinLabel: map.label,
-          line: `${first ? chipLabel(first) : ''} ${clock(connection.departs)} (${firstStatus.label.toLowerCase()}), ${transferScheduled ? 'scheduled ' : ''}${connection.transfer} minute transfer, ${second ? chipLabel(second) : ''} ${clock(departure.at)} (${secondStatus.label.toLowerCase()})`,
+          line: `${first ? chipLabel(first) : ''} ${clock(connection.departs)} (${firstStatus.label.toLowerCase()}${spokenCrowding(connection.crowding)}), ${transferScheduled ? 'scheduled ' : ''}${connection.transfer} minute transfer, ${second ? chipLabel(second) : ''} ${clock(departure.at)} (${secondStatus.label.toLowerCase()}${spokenCrowding(departure.crowding)})`,
         };
       }
     }
@@ -123,14 +123,14 @@ export function summarize(search: Search, data: TripResponse | null, now: number
       next = {
         minutes: minutesUntil(departure.at, now),
         notStarted: stillWaiting(departure.at, now, departure.notStarted),
-        legs: [{ route, at: departure.at, status }],
+        legs: [{ route, at: departure.at, status, crowding: departure.crowding }],
         transfer: null,
         transferScheduled: false,
         later: [],
         pin: pinOf(departure, group.board),
         track: { trip: departure.trip, stop: data!.stops[group.board], title: vehicleAt(route, departure.at), color: colorOf!(departure.route), marks: [{ stop: group.board, kind: 'yours' }] },
         pinLabel: pinLabel([route, departure.at]),
-        line: `${route ? chipLabel(route) : ''} ${clock(departure.at)} (${status.label.toLowerCase()}) · no transfer needed`,
+        line: `${route ? chipLabel(route) : ''} ${clock(departure.at)} (${status.label.toLowerCase()}${spokenCrowding(departure.crowding)}) · no transfer needed`,
       };
     }
   }

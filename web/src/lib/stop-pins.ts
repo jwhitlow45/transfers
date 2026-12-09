@@ -39,7 +39,7 @@ export function pinnedArrival(pin: Pin, data: StopResponse | null): { arrival: N
   if (data?.pinned && answers(data.pin, pin)) {
     const leg = data.pinned.second;
     if (!leg?.on) return { arrival: null, canceled: false, lost: true };
-    return { arrival: { trip: leg.trip, route: leg.route, at: leg.on.at, delay: leg.on.delay, live: leg.live, ...(leg.notStarted ? { notStarted: true } : {}) }, canceled: leg.canceled === true, lost: false };
+    return { arrival: { trip: leg.trip, route: leg.route, at: leg.on.at, delay: leg.on.delay, live: leg.live, ...(leg.notStarted ? { notStarted: true } : {}), ...(leg.crowding ? { crowding: leg.crowding } : {}) }, canceled: leg.canceled === true, lost: false };
   }
   for (const row of data?.rows ?? []) {
     if (row.stop !== pin.second.board) continue;

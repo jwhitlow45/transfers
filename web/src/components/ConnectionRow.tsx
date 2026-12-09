@@ -4,8 +4,9 @@ import { connectionTrack } from '../lib/connection-map.ts';
 import { pinOf, sameRun } from '../lib/pinned.ts';
 import { type CardContext, isTight } from '../lib/results.ts';
 import { TimeLink } from '../track.tsx';
-import { shortStopName, spokenRoute, statusAt } from '../view.ts';
+import { shortStopName, spokenCrowding, spokenRoute, statusAt } from '../view.ts';
 import { Num } from './Countdown.tsx';
+import { WithCrowding } from './Crowding.tsx';
 import { Dots } from './Dots.tsx';
 import { RouteChip } from './RouteChip.tsx';
 import { StopLink } from './StopLink.tsx';
@@ -76,8 +77,10 @@ export function ConnectionRow({ connection, departure, alightName, alight, board
   const walk = walkText(connection.walkMeters ?? walkMeters, useSettings().settings.walkSpeed);
   const map = connectionMap(connection, departure, { alight, board, min, walkMeters, secondColor, context });
   const { pinned, label, set: setPinned } = map.pin;
+  // How full a vehicle gone is no longer matters to the rider.
+  const crowding = left ? undefined : connection.crowding;
   const spoken =
-    `${route ? spokenRoute(route) : 'Vehicle'}, ${left ? (ago < 1 ? 'just left' : `left ${ago} minute${ago === 1 ? '' : 's'} ago`) : now ? 'arriving now' : notStarted ? `arrives in at least ${minuteCount(Math.max(1, minutes))}` : `arrives in ${minutes} minute${minutes === 1 ? '' : 's'}`}, ${clock(connection.departs)}, ${status.label}. ` +
+    `${route ? spokenRoute(route) : 'Vehicle'}, ${left ? (ago < 1 ? 'just left' : `left ${ago} minute${ago === 1 ? '' : 's'} ago`) : now ? 'arriving now' : notStarted ? `arrives in at least ${minuteCount(Math.max(1, minutes))}` : `arrives in ${minutes} minute${minutes === 1 ? '' : 's'}`}, ${clock(connection.departs)}, ${status.label}${spokenCrowding(crowding)}. ` +
     `${boardAt ? `${boardAt}. ` : ''}Off at ${offAt ?? alightName} ${clock(connection.arrives)}${offScheduled ? ', scheduled' : ''}.${walk ? ` ${walk}.` : ''} ${transferScheduled ? 'Scheduled ' : ''}${connection.transfer} minute transfer${tight ? ', tight' : ''}${hidden ? `, hidden because it is ${hidden.spoken}` : ''}.${pinned ? ' Pinned.' : ''}`;
   return (
     <div role="listitem" class={`tf-row${tight ? ' tf-row--tight' : ''}${hidden ? ' tf-row--hidden' : ''}${pinned ? ' tf-row--pinned' : ''}${left ? ' tf-row--left' : ''}`}>
@@ -93,7 +96,9 @@ export function ConnectionRow({ connection, departure, alightName, alight, board
         <div class="tf-rb__main">
           <div class="tf-l1">
             <RouteChip route={route} hidden />
-            <TimeLink {...map}>{clock(connection.departs)}</TimeLink>
+            <WithCrowding level={crowding}>
+              <TimeLink {...map}>{clock(connection.departs)}</TimeLink>
+            </WithCrowding>
           </div>
           <Dots
             class="tf-l2"

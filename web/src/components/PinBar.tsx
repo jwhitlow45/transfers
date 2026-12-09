@@ -22,9 +22,10 @@ import { useSettings } from '../settings.tsx';
 import { type Pin, type Search, loadDismissed, loadSaved, searchId } from '../storage.ts';
 import { useLargeText } from '../text-size.ts';
 import { type PinAction, TimeLink } from '../track.tsx';
-import { chipLabel, pinLabel, shortStopName, statusAt, vehicleAt } from '../view.ts';
+import { chipLabel, pinLabel, shortStopName, spokenCrowding, statusAt, vehicleAt } from '../view.ts';
 import { AppLink } from './AppLink.tsx';
 import { Clock, Num } from './Countdown.tsx';
+import { Crowding, WithCrowding } from './Crowding.tsx';
 import { Cut } from './Cut.tsx';
 import { Name } from './Whole.tsx';
 import { Breakable } from './Breakable.tsx';
@@ -388,6 +389,8 @@ function TripFeed({ pin, name: savedName, named, dismissed, shown, open, onRepor
     const countdown = tripCountdown(phase, first, leg2, now);
     const focus = pinFocus(phase, first, leg2);
     const status = statusAt(focus.stop.at, now, focus.stop.delay, focus.leg.live, focus.leg.canceled, focus.leg.notStarted);
+    // How full the vehicle to board is. On it, the rider can see for themselves.
+    const crowding = focus.boards ? focus.leg.crowding : undefined;
     const verb = pinVerb(phase, { soon: countdown.num === 'Now', transfers: first !== null, vehicle: vehicleWord(routes[leg2.route]), reaches: Boolean(leg2.off) });
     const ahead = phase === 'wait' || phase === 'ride';
     const where = alertStops(phase, trip);
@@ -404,7 +407,7 @@ function TripFeed({ pin, name: savedName, named, dismissed, shown, open, onRepor
     const spoken = [
       `Pinned trip, ${name}.`,
       canceledText && `${canceledText}.`,
-      phase === 'done' ? `${statusText}.` : `${statusText}, ${clock(focus.stop.at)}${focus.boards ? `, ${status.label.toLowerCase()}` : ''}.`,
+      phase === 'done' ? `${statusText}.` : `${statusText}, ${clock(focus.stop.at)}${focus.boards ? `, ${status.label.toLowerCase()}${spokenCrowding(crowding)}` : ''}.`,
       ahead && transfer !== null && (missed ? `Transfer to the ${label(leg2)} missed by ${minuteCount(-transfer)}${transferScheduled ? ', scheduled' : ''}.` : `${transferScheduled ? 'Scheduled ' : ''}${transfer} minute transfer to the ${label(leg2)}.`),
       alertCount > 0 && `${alertCount} alert${alertCount === 1 ? '' : 's'} where you board.`,
     ]
@@ -451,6 +454,13 @@ function TripFeed({ pin, name: savedName, named, dismissed, shown, open, onRepor
                 parts={[
                   <>
                     Board <RouteChip route={routes[leg2.route]} {...(colorOf ? { color: colorOf(leg2.route) } : {})} />
+                    {leg2.crowding && (
+                      <>
+                        {' '}
+                        <Crowding level={leg2.crowding} />
+                        <span class="tf-sr">{spokenCrowding(leg2.crowding)}</span>
+                      </>
+                    )}
                   </>,
                   transfer !== null && (missed ? <b class="tf-pinbar__missed">Missed by {transferText(-transfer)}</b> : <b>{transferText(transfer)} transfer</b>),
                 ]}
@@ -488,7 +498,9 @@ function TripFeed({ pin, name: savedName, named, dismissed, shown, open, onRepor
         l1: (
           <>
             <RouteChip route={routes[focus.leg.route]} {...(colorOf ? { color: colorOf(focus.leg.route) } : {})} />
-            <span>{approx(clock(focus.stop.at), offScheduled)}</span>
+            <WithCrowding level={crowding}>
+              <span>{approx(clock(focus.stop.at), offScheduled)}</span>
+            </WithCrowding>
           </>
         ),
         l2: [
@@ -554,6 +566,7 @@ function StopFeed({ pin, name: savedName, named, dismissed, shown, open, onRepor
   const stop = data?.stops[pin.second.board];
   const vehicle = vehicleAt(route, at);
   const status = arrival && !canceled ? statusAt(at, now, arrival.delay, arrival.live, false, arrival.notStarted) : null;
+  const crowding = status && !gone ? arrival?.crowding : undefined;
   const notStarted = stillWaiting(at, now, arrival?.notStarted) && !canceled;
   const countdown = arrivalCountdown(at, now, { canceled, known: data !== null, notStarted });
   const note = !data ? waitingNote(feed === 'offline') : lost ? 'Times for this arrival are not available right now.' : null;
@@ -562,7 +575,7 @@ function StopFeed({ pin, name: savedName, named, dismissed, shown, open, onRepor
   const headsign = pin.arrival?.headsign;
   const stale = data ? liveNote(feed, live.fresh, polled.settled) : null;
   const toward = `The ${route ? chipLabel(route) : 'vehicle'}${headsign ? ` toward ${headsign}` : ''}`;
-  const says = canceled ? `The ${vehicle} is canceled.` : gone ? `The ${vehicle} has come.` : `${toward}, ${notStarted ? `in at least ${minuteCount(Math.max(1, minutes))}` : countdown.unit ? `in ${minuteCount(minutes)}` : 'arriving now'}, ${clock(at)}${status ? `, ${status.label.toLowerCase()}` : ''}.`;
+  const says = canceled ? `The ${vehicle} is canceled.` : gone ? `The ${vehicle} has come.` : `${toward}, ${notStarted ? `in at least ${minuteCount(Math.max(1, minutes))}` : countdown.unit ? `in ${minuteCount(minutes)}` : 'arriving now'}, ${clock(at)}${status ? `, ${status.label.toLowerCase()}` : ''}${spokenCrowding(crowding)}.`;
   const ended = gone || (canceled && at * 1000 < now);
   useReport(
     onReport,
@@ -598,7 +611,9 @@ function StopFeed({ pin, name: savedName, named, dismissed, shown, open, onRepor
       l1={
         <>
           <RouteChip route={route} />
-          <span>{clock(at)}</span>
+          <WithCrowding level={crowding}>
+            <span>{clock(at)}</span>
+          </WithCrowding>
         </>
       }
       l2={[canceled ? <span class="tf-tight">Canceled</span> : status && <StatusTag status={status} plain />, headsign && `→\u00a0${headsign}`, alertCount > 0 && <AlertCount count={alertCount} />]}

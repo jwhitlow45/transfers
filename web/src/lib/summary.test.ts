@@ -79,3 +79,28 @@ test('the next connection opens one map from either time: the first vehicle, wit
   const trips = { ...structuredClone(data), view: 'trips', to: { stop: 'SM:end' } } as TripResponse;
   strictEqual(summarize({ ...search, to: 'SM:end', dest: undefined }, trips, now).next!.track.transfer?.destination, 'SM:end');
 });
+
+test('the next connection says how full each vehicle is where its agency reports it', () => {
+  const route = (key: string) => ({ key, agency: key.slice(0, 2), name: key.slice(3), longName: '', mode: 'bus', color: '00858a' });
+  const stop = (key: string) => ({ key, agency: key.slice(0, 2), code: null, name: key, direction: null, mode: 'bus' });
+  const seconds = (minutes: number) => now / 1000 + minutes * 60;
+  const data = {
+    view: 'transfers',
+    from: 'SF:from',
+    to: { stop: 'SF:board' },
+    routes: { 'SF:14': route('SF:14'), 'SF:48': route('SF:48') },
+    stops: { 'SF:from': stop('SF:from'), 'SF:off': stop('SF:off'), 'SF:board': stop('SF:board') },
+    alerts: [],
+    groups: [
+      {
+        alight: 'SF:off', board: 'SF:board', routes: ['SF:48'], firstRoutes: ['SF:14'], direction: 0, headsign: 'Iowa', walkMeters: 0, window: { min: 3, max: 20 },
+        departures: [{ trip: 'SF:b', route: 'SF:48', at: seconds(20), delay: 0, live: true, connections: [{ trip: 'SF:a', route: 'SF:14', departs: seconds(2), departDelay: 0, arrives: seconds(15), arriveDelay: 0, live: true, transfer: 5, crowding: 'standing' }] }],
+      },
+    ],
+  } as unknown as TripResponse;
+  const search = { from: 'SF:from', to: 'SF:board', fromLabel: 'From', toLabel: 'Board' };
+  const next = summarize(search, data, now).next!;
+  deepStrictEqual(next.legs.map(({ crowding }) => crowding), ['standing', undefined]);
+  // The second vehicle reports none, so its part says nothing of it.
+  strictEqual(next.line, `14 ${clock(seconds(2))} (on time, standing room only), 5 minute transfer, 48 ${clock(seconds(20))} (on time)`);
+});
