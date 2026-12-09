@@ -10,6 +10,7 @@ import { DEFAULT_NEARBY_METERS, nearby } from './api/nearby.ts';
 import { search } from './api/search.ts';
 import { stopArrivals } from './api/stop.ts';
 import { config, requireApiKeys } from './config.ts';
+import { type CrowdingOf, journeysCrowding, nearbyCrowding, stopCrowding, trackCrowding, tripCrowding } from './engine/crowding.ts';
 import { trackTarget, trackVehicle } from './engine/track.ts';
 import { routeView, stopView } from './engine/views.ts';
 import { type AccessNeeds, type RealtimeView, wantsOutages } from './engine/realtime-view.ts';
@@ -56,18 +57,20 @@ async function handle(request: IncomingMessage, response: ServerResponse) {
     case '/api/journeys': {
       const { from, to } = readEnds(schedule, url.searchParams);
       const options = { ...walkSettings(url.searchParams), ...accessNeeds(url.searchParams) };
-      return sendJson(request, response, planJourneys(schedule, await realtimeView(options), from, to, nowSeconds(), options));
+      const view = await realtimeView(options);
+      return sendJson(request, response, journeysCrowding(planJourneys(schedule, view, from, to, nowSeconds(), options), view.crowding));
     }
     case '/api/trip': {
       const trip = tripRequest(url.searchParams);
-      return sendJson(request, response, planTrip(schedule, await realtimeView(trip), trip, nowSeconds()));
+      const view = await realtimeView(trip);
+      return sendJson(request, response, tripCrowding(planTrip(schedule, view, trip, nowSeconds()), view.crowding));
     }
     case '/api/vehicle': {
       const trip = url.searchParams.get('trip');
       const stop = url.searchParams.get('stop');
       if (!trip || !stop) throw new RequestError(400, 'Send trip and stop');
       trackTarget(schedule, { trip, stop });
-      const [vehicles, { trips }] = await Promise.all([realtime.vehiclePositions(), realtime.current()]);
+      const [vehicles, { trips, crowding }] = await Promise.all([realtime.vehiclePositions(), realtime.current()]);
       // The vehicle the rider transfers to, with its own pinned span, prefixed "t".
       const transferTrip = url.searchParams.get('ttrip');
       const transferStop = url.searchParams.get('tstop');
@@ -80,7 +83,8 @@ async function handle(request: IncomingMessage, response: ServerResponse) {
       const span = spanParam(url.searchParams, '');
       const marks = url.searchParams.getAll('mark').slice(0, MAX_MARKS);
       const fitOnBoard = url.searchParams.get('autofit') === '1';
-      return sendJson(request, response, trackVehicle(schedule, { vehicles, trips }, { trip, stop, marks, fitOnBoard, whole, ...(span ? { span } : {}), ...(transfer ? { transfer } : {}) }, nowSeconds()));
+      const tracked = trackVehicle(schedule, { vehicles, trips }, { trip, stop, marks, fitOnBoard, whole, ...(span ? { span } : {}), ...(transfer ? { transfer } : {}) }, nowSeconds());
+      return sendJson(request, response, trackCrowding(tracked, crowding, trip, transfer ? transferTrip : null));
     }
     case '/api/destinations':
       return sendJson(request, response, destinations(schedule, tripRequest(url.searchParams)));
@@ -88,13 +92,16 @@ async function handle(request: IncomingMessage, response: ServerResponse) {
       const stop = url.searchParams.get('stop');
       if (!stop) throw new RequestError(400, 'Send stop');
       const needs = accessNeeds(url.searchParams);
-      return sendJson(request, response, stopArrivals(schedule, await realtimeView(needs), stop, nowSeconds(), readPin(url.searchParams, (name) => numberParam(url.searchParams, name)), needs));
+      const view = await realtimeView(needs);
+      const arrivals = stopArrivals(schedule, view, stop, nowSeconds(), readPin(url.searchParams, (name) => numberParam(url.searchParams, name)), needs);
+      return sendJson(request, response, stopCrowding(arrivals, view.crowding));
     }
     case '/api/nearby': {
       const center = point(url.searchParams);
       if (!center) throw new RequestError(400, 'Send lat and lon');
       const radius = clamp(numberParam(url.searchParams, 'r') ?? DEFAULT_NEARBY_METERS, 100, 1000);
-      return sendJson(request, response, nearby(schedule, await realtimeView(), center, radius, nowSeconds()));
+      const view = await realtimeView();
+      return sendJson(request, response, nearbyCrowding(nearby(schedule, view, center, radius, nowSeconds()), view.crowding));
     }
   }
   // A short link from Share trip opens the trip's own address, with its stops' names as the
@@ -122,7 +129,8 @@ async function handle(request: IncomingMessage, response: ServerResponse) {
   if (trip) {
     return sendShell(response, async () => {
       const asked = tripRequest(url.searchParams, decodeURIComponent(trip[1]!), decodeURIComponent(trip[2]!));
-      return planTrip(schedule, await realtimeView(asked), asked, nowSeconds());
+      const view = await realtimeView(asked);
+      return tripCrowding(planTrip(schedule, view, asked, nowSeconds()), view.crowding);
     });
   }
   throw new RequestError(404, 'Not found');
@@ -130,9 +138,10 @@ async function handle(request: IncomingMessage, response: ServerResponse) {
 
 // Elevator and escalator outages are fetched for riders who have not turned them off, alongside
 // the rest rather than after.
-async function realtimeView(needs: AccessNeeds = {}): Promise<RealtimeView> {
-  const [{ trips, alerts, status }, access] = await Promise.all([realtime.current(), wantsOutages(needs) ? realtime.accessOutages() : null]);
-  return { trips, alerts, status, updatedAt: realtime.updatedAt(), access };
+// With how full each vehicle is, which every answer is told after it is built (see crowding.ts).
+async function realtimeView(needs: AccessNeeds = {}): Promise<RealtimeView & { crowding: CrowdingOf }> {
+  const [{ trips, alerts, status, crowding }, access] = await Promise.all([realtime.current(), wantsOutages(needs) ? realtime.accessOutages() : null]);
+  return { trips, alerts, status, updatedAt: realtime.updatedAt(), access, crowding };
 }
 
 function tripRequest(params: URLSearchParams, from = params.get('from'), to = params.get('to')): TripRequest {
