@@ -76,6 +76,12 @@ export type SearchResponse = {
 //   soon: the first vehicle leaves sooner than the rider can reach it.
 export type HiddenReason = 'short' | 'long' | 'soon';
 
+// How full a vehicle is now, as its passenger counters tell its agency: seats free, a few seats,
+// standing room only, or full. Muni and Golden Gate Transit buses report it. BART and SamTrans do
+// not. Absent where the agency does not say, and for a trip whose vehicle is not on it yet. It is
+// how full the vehicle is where it is now, not where the rider will board it.
+export type Crowding = 'seats' | 'few' | 'standing' | 'full';
+
 // A first vehicle that makes a departure of the second route.
 export type Connection = {
   trip: string;
@@ -96,6 +102,7 @@ export type Connection = {
   // A trip the published schedule lacks, such as an added BART train, which has no line to draw on
   // a map.
   added?: true;
+  crowding?: Crowding;
   // Whole minutes from arriving to the second vehicle reaching the boarding stop, rounded down.
   transfer: number;
   // Where this vehicle lets the rider off, when it is not the group's alight stop. A group pools
@@ -125,6 +132,7 @@ export type Departure = {
   // unless `destinationScheduled` says the feed gave no delay to carry there.
   destination?: number;
   destinationScheduled?: true;
+  crowding?: Crowding;
   connections: Connection[];
 };
 
@@ -212,7 +220,7 @@ export type PinnedStop = { stop: string; at: number; delay: number | null; sched
 // the last vehicle when no destination is set or the trip does not reach it. A stop is null when
 // the trip skips it, or for a trip the schedule lacks (`added`), once the feed no longer lists it.
 // `notStarted`, as a Connection's: a live vehicle yet to leave the first stop of its trip.
-export type PinnedLeg = { trip: string; route: string; on: PinnedStop | null; off: PinnedStop | null; live: boolean; canceled?: boolean; added?: boolean; notStarted?: true };
+export type PinnedLeg = { trip: string; route: string; on: PinnedStop | null; off: PinnedStop | null; live: boolean; canceled?: boolean; added?: boolean; notStarted?: true; crowding?: Crowding };
 
 // A trip the rider pinned to follow until they unpin it, as its vehicles run now. `first` is
 // absent for a route already at From, and a leg is null when neither the schedule nor the feed
@@ -254,7 +262,7 @@ export type TripResponse = {
 };
 
 // `notStarted`, as a Connection's: a live vehicle yet to leave the first stop of its trip.
-export type NearbyArrival = { trip: string; route: string; at: number; delay: number | null; live: boolean; notStarted?: true };
+export type NearbyArrival = { trip: string; route: string; at: number; delay: number | null; live: boolean; notStarted?: true; crowding?: Crowding };
 
 export type NearbyStop = {
   stop: string;
@@ -352,7 +360,7 @@ export type TrackLeg = {
   // Null before the trip starts. `estimate` marks a vehicle that reports no position, as no BART
   // train or ferry does, placed by when it is due at its stops: from live predictions, or from the
   // schedule when the trip has none.
-  vehicle: { x: number; y: number; bearing: number | null; at: number | null; estimate?: 'predicted' | 'scheduled' } | null;
+  vehicle: { x: number; y: number; bearing: number | null; at: number | null; estimate?: 'predicted' | 'scheduled'; crowding?: Crowding } | null;
   // Why there is no vehicle, when that is known.
   missing?: 'canceled' | 'not-started' | 'ended';
   // The times in `path` are the schedule's, as the feed predicts none of the trip, whether or not

@@ -1,4 +1,4 @@
-import type { AccessOutage, Alert, FeedStatus, Route, Stop } from './api.ts';
+import type { AccessOutage, Alert, Crowding, FeedStatus, Route, Stop } from './api.ts';
 
 // Trips with any number of vehicles between two stops, from /api/journeys, which the transfer
 // results fall back on when no way to a stop takes one change or none (J, 2026-10-12). Times are
@@ -24,6 +24,7 @@ export type RideLeg = {
   live: boolean;
   // As a Connection's: a live vehicle yet to leave the first stop of its trip.
   notStarted?: true;
+  crowding?: Crowding;
   stops: number;
 };
 

@@ -53,7 +53,7 @@ before(() => {
 after(() => schedule.close());
 
 const at = (vehicle: Partial<RtVehicle> & { lon: number }, trip = 'SF:t1'): { vehicles: VehicleSnapshot } => ({
-  vehicles: { fetchedAt: NOW - 5, byTrip: new Map([[trip, { lat: LAT, bearing: 90, at: NOW - 20, stopId: null, sequence: null, ...vehicle }]]) },
+  vehicles: { fetchedAt: NOW - 5, byTrip: new Map([[trip, { lat: LAT, bearing: 90, at: NOW - 20, stopId: null, sequence: null, route: null, occupancy: null, ...vehicle }]]) },
 });
 const names = (response: ReturnType<typeof trackVehicle>) => response.path.map(({ stop }) => response.stops[stop]!.name);
 

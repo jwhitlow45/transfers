@@ -15,13 +15,13 @@ test('a delay a whole day off, as 511 sends for trips after midnight, is taken b
   deepStrictEqual(snapshot.trips.get(tripKey('SF', '12103527'))?.stops[0], { stopId: '16294', time: at, delay: 78, skipped: false });
 });
 
-test('vehicle positions are kept by trip for the agencies asked for, with a standing bearing of 0 left out', () => {
+test('vehicle positions are kept by trip for the agencies asked for, with their route and how full they are, and a standing bearing of 0 left out', () => {
   const at = 1_791_100_000;
   const position = { latitude: 37.78, longitude: -122.41 };
   const feed: FeedObject = {
     header: { gtfsRealtimeVersion: '2.0', timestamp: at },
     entity: [
-      { id: '1', vehicle: { trip: { tripId: 'SF:1' }, position: { ...position, bearing: 0 }, stopId: '15405', currentStopSequence: 7, timestamp: at - 20 } },
+      { id: '1', vehicle: { trip: { tripId: 'SF:1', routeId: 'SF:14' }, position: { ...position, bearing: 0 }, stopId: '15405', currentStopSequence: 7, timestamp: at - 20, occupancyStatus: 'STANDING_ROOM_ONLY' } },
       { id: '2', vehicle: { trip: { tripId: 'GG:2' }, position: { ...position, bearing: 270 } } },
       // Not asked for, deleted, or with no position: all left out.
       { id: '3', vehicle: { trip: { tripId: 'AC:3' }, position } },
@@ -32,7 +32,7 @@ test('vehicle positions are kept by trip for the agencies asked for, with a stan
   const snapshot = buildVehicleSnapshot(decodeFeed(encodeFeed(feed)), at, new Set(['SF', 'GG']));
   deepStrictEqual([...snapshot.byTrip.keys()], ['SF:1', 'GG:2']);
   const [sf, gg] = [snapshot.byTrip.get('SF:1')!, snapshot.byTrip.get('GG:2')!];
-  deepStrictEqual([sf.bearing, sf.stopId, sf.sequence, sf.at], [null, '15405', 7, at - 20]);
-  deepStrictEqual([gg.bearing, gg.stopId, gg.sequence, gg.at], [270, null, null, null]);
+  deepStrictEqual([sf.bearing, sf.stopId, sf.sequence, sf.at, sf.route, sf.occupancy], [null, '15405', 7, at - 20, 'SF:14', 'STANDING_ROOM_ONLY']);
+  deepStrictEqual([gg.bearing, gg.stopId, gg.sequence, gg.at, gg.route, gg.occupancy], [270, null, null, null, null, null]);
   strictEqual(Math.abs(sf.lat - 37.78) < 1e-5 && Math.abs(sf.lon + 122.41) < 1e-5, true);
 });

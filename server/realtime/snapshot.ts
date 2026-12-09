@@ -1,5 +1,5 @@
 import type { Agency } from '../config.ts';
-import type { Alert, FeedObject, TranslatedString } from './feed.ts';
+import type { Alert, FeedObject, OccupancyStatus, TranslatedString } from './feed.ts';
 
 export type RtStopTime = {
   stopId: string;
@@ -182,8 +182,18 @@ function translated(text: TranslatedString | undefined) {
 
 // Where each vehicle is, keyed by its trip ("SF:12126855"), as the trip snapshot keys trips.
 // `sequence` is the GTFS stop_sequence of `stopId` in the trip, which tells apart two visits to
-// one stop on a loop.
-export type RtVehicle = { lat: number; lon: number; bearing: number | null; at: number | null; stopId: string | null; sequence: number | null };
+// one stop on a loop. `route` is keyed "SF:48", and `occupancy` is how full the vehicle is, as the
+// feed says it (see crowding.ts).
+export type RtVehicle = {
+  lat: number;
+  lon: number;
+  bearing: number | null;
+  at: number | null;
+  stopId: string | null;
+  sequence: number | null;
+  route: string | null;
+  occupancy: OccupancyStatus | null;
+};
 export type VehicleSnapshot = { fetchedAt: number; byTrip: Map<string, RtVehicle> };
 
 export function buildVehicleSnapshot(feed: FeedObject, fetchedAt: number, agencies: ReadonlySet<Agency>): VehicleSnapshot {
@@ -200,6 +210,8 @@ export function buildVehicleSnapshot(feed: FeedObject, fetchedAt: number, agenci
       at: vehicle.timestamp ?? null,
       stopId: vehicle.stopId ?? null,
       sequence: vehicle.currentStopSequence ?? null,
+      route: vehicle.trip?.routeId?.includes(':') ? vehicle.trip.routeId : null,
+      occupancy: vehicle.occupancyStatus ?? null,
     });
   }
   return { fetchedAt, byTrip };

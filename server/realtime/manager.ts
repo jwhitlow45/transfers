@@ -1,6 +1,7 @@
 import { AGENCIES, type Agency } from '../config.ts';
 import { nowSeconds } from '../time.ts';
 import { BART_ELEVATOR_ADVISORY_URL, type Outage, bartStatusTableUrl, parseElevatorAdvisory, parseStatusTable } from './access.ts';
+import { CrowdingTrust } from './crowding.ts';
 import { decodeFeed } from './feed.ts';
 import { type KeyPool, pollSeconds } from './keys.ts';
 import { type RtAlert, type TripSnapshot, type VehicleSnapshot, buildAlerts, buildTripSnapshot, buildVehicleSnapshot } from './snapshot.ts';
@@ -27,6 +28,7 @@ export class Realtime {
   private alerts511: FeedState<RtAlert[]> = { value: null, fetchedAt: 0, failedAt: 0, error: null };
   private alertsBart: FeedState<RtAlert[]> = { value: null, fetchedAt: 0, failedAt: 0, error: null };
   private vehicles: FeedState<VehicleSnapshot> = { value: null, fetchedAt: 0, failedAt: 0, error: null };
+  private readonly trust = new CrowdingTrust();
   private access: { elevators: Outage[] | null; escalators: Outage[] | null; elevatorsAt: number; escalatorsAt: number; fetchedAt: number; failedAt: number } = {
     elevators: null,
     escalators: null,
@@ -58,13 +60,23 @@ export class Realtime {
     const waits: Promise<void>[] = [];
     if (due(this.trips, this.tripSeconds)) waits.push(this.refresh('trips'));
     if (due(this.alerts511, ALERT_SECONDS)) waits.push(this.refresh('alerts'));
+    if (due(this.vehicles, this.tripSeconds)) waits.push(this.refresh('vehicles'));
     // Waiting is bounded, so a slow feed delays the first page by seconds, not indefinitely.
     if (waits.length > 0) await Promise.race([Promise.allSettled(waits), new Promise((resolve) => setTimeout(resolve, 8000))]);
     return {
       trips: this.trips.value,
       alerts: [...(this.alerts511.value ?? []), ...(this.alertsBart.value ?? [])],
       status: (agency: Agency) => this.status(agency, now),
+      crowding: (trip: string) => this.crowding(trip, now),
     };
+  }
+
+  // How full a trip's vehicle is now, or null when the feed does not say, or has not said lately.
+  private crowding(trip: string, now: number) {
+    const snapshot = this.vehicles.value;
+    if (!snapshot || now - snapshot.fetchedAt > this.tripSeconds * 3) return null;
+    const vehicle = snapshot.byTrip.get(trip);
+    return vehicle ? this.trust.crowding(vehicle, now) : null;
   }
 
   private status(agency: Agency, now: number): 'live' | 'stale' | 'schedule' | 'down' {
@@ -78,9 +90,9 @@ export class Realtime {
     return this.trips.fetchedAt || null;
   }
 
-  // Vehicle positions, fetched only when someone opens a vehicle's map, never on the timer. One
-  // fetch then serves every open map until the next interval, so open maps cost at most one
-  // request per interval between them.
+  // Vehicle positions, which every page reads for how full each vehicle is, and maps for where
+  // it is. They are fetched on the timer with trip updates, and an open map waits for a fetch
+  // that is due. 511 counts each endpoint apart, so they cost the trip updates' allowance nothing.
   async vehiclePositions() {
     const now = nowSeconds();
     if (now - Math.max(this.vehicles.fetchedAt, this.vehicles.failedAt) >= this.tripSeconds) {
@@ -113,6 +125,7 @@ export class Realtime {
       // retrying every tick through an outage would spend the hour's allowance in minutes.
       if (now - Math.max(this.trips.fetchedAt, this.trips.failedAt) >= this.tripSeconds) void this.refresh('trips');
       if (now - Math.max(this.alerts511.fetchedAt, this.alerts511.failedAt) >= ALERT_SECONDS) void this.refresh('alerts');
+      if (now - Math.max(this.vehicles.fetchedAt, this.vehicles.failedAt) >= this.tripSeconds) void this.refresh('vehicles');
       this.timer = setTimeout(tick, TICK_MS);
       this.timer.unref();
     };
@@ -144,7 +157,9 @@ export class Realtime {
     const started = nowSeconds();
     try {
       const bytes = await this.pool.request('vehiclepositions', { agency: 'RG' });
-      this.vehicles = { value: buildVehicleSnapshot(decodeFeed(bytes), started, this.agencies), fetchedAt: started, failedAt: 0, error: null };
+      const snapshot = buildVehicleSnapshot(decodeFeed(bytes), started, this.agencies);
+      this.trust.note(snapshot);
+      this.vehicles = { value: snapshot, fetchedAt: started, failedAt: 0, error: null };
     } catch (error) {
       this.vehicles = { ...this.vehicles, failedAt: started, error: String(error) };
       console.error('Vehicle positions failed:', error);
