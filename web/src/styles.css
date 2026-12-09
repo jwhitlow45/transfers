@@ -270,13 +270,18 @@ button:disabled { opacity: .45; cursor: default; }
 .tf-crowd--full { color: var(--late); }
 /* Full is the level a rider acts on, so its word is bold wherever it shows, as a late status is. */
 .tf-crowd--full .tf-crowd__words { font-weight: var(--weight-bold); }
-/* A row shows its people after its time, and on a narrow phone or at large text after its status,
-   where beside the time they would push it under its chip (the narrow phones' and large text's
-   widths, below). */
+/* A row shows its people after its time, and where beside the time they would push it under its
+   chip, after its status: under 375 px across, or as narrow in root ems at larger text. Full, a
+   word wider, takes the status line under 430 px. The widths are where a transfer row's longest
+   time, 12:59 PM, still fit beside its chip and the transfer column, measured in WebKit. */
 .tf-crowd--by-status { display: none; }
-@container app (max-width: 359px) or (max-width: 22.4375rem) {
+@container app (max-width: 374px) or (max-width: 23.375rem) {
   .tf-crowd--by-time { display: none; }
   .tf-crowd--by-status { display: inline-block; }
+}
+@container app (max-width: 429px) or (max-width: 26.8125rem) {
+  .tf-crowd--full.tf-crowd--by-time { display: none; }
+  .tf-crowd--full.tf-crowd--by-status { display: inline-block; }
 }
 
 /* ── route chip ────────────────────────────────────── */
