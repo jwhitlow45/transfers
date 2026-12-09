@@ -454,13 +454,6 @@ function TripFeed({ pin, name: savedName, named, dismissed, shown, open, onRepor
                 parts={[
                   <>
                     Board <RouteChip route={routes[leg2.route]} {...(colorOf ? { color: colorOf(leg2.route) } : {})} />
-                    {leg2.crowding && (
-                      <>
-                        {' '}
-                        <Crowding level={leg2.crowding} />
-                        <span class="tf-sr">{spokenCrowding(leg2.crowding)}</span>
-                      </>
-                    )}
                   </>,
                   transfer !== null && (missed ? <b class="tf-pinbar__missed">Missed by {transferText(-transfer)}</b> : <b>{transferText(transfer)} transfer</b>),
                 ]}
@@ -468,7 +461,22 @@ function TripFeed({ pin, name: savedName, named, dismissed, shown, open, onRepor
             </span>
             {/* The walk there names the stop: in the step that gets off, while it is listed, and here
                 once the rider is off or when the first vehicle has no stop listed to get off at. */}
-            <Dots class="tf-l2" parts={[<StatusTag status={statusAt(leg2.on!.at, now, leg2.on!.delay, leg2.live, leg2.canceled, leg2.notStarted)} plain />, !walk && `at ${stopName(leg2.on!)}`]} />
+            {/* How full the vehicle is follows its status, as on a journey's step. */}
+            <Dots
+              class="tf-l2"
+              parts={[
+                <>
+                  <StatusTag status={statusAt(leg2.on!.at, now, leg2.on!.delay, leg2.live, leg2.canceled, leg2.notStarted)} plain />
+                  {leg2.crowding && (
+                    <>
+                      <Crowding level={leg2.crowding} />
+                      <span class="tf-sr">{spokenCrowding(leg2.crowding)}</span>
+                    </>
+                  )}
+                </>,
+                !walk && `at ${stopName(leg2.on!)}`,
+              ]}
+            />
             {!offListed && walkLine}
             {alertLines(alertsAt(where.changing))}
           </Step>
@@ -504,7 +512,12 @@ function TripFeed({ pin, name: savedName, named, dismissed, shown, open, onRepor
           </>
         ),
         l2: [
-          focus.boards ? <StatusTag status={status} plain /> : phase === 'done' && !leg2.off ? `Left ${stopName(focus.stop)}` : phase === 'done' ? `Reached ${stopName(focus.stop)}` : `at ${stopName(focus.stop)}`,
+          focus.boards ? (
+            <>
+              <StatusTag status={status} plain />
+              {crowding && <Crowding level={crowding} place="status" />}
+            </>
+          ) : phase === 'done' && !leg2.off ? `Left ${stopName(focus.stop)}` : phase === 'done' ? `Reached ${stopName(focus.stop)}` : `at ${stopName(focus.stop)}`,
           phase === 'change' && `at ${stopName(focus.stop)}`,
           canceled && !(focus.boards && canceled === focus.leg) && <span class="tf-tight">{label(canceled)} canceled</span>,
           alertCount > 0 && <AlertCount count={alertCount} />,
@@ -616,7 +629,18 @@ function StopFeed({ pin, name: savedName, named, dismissed, shown, open, onRepor
           </WithCrowding>
         </>
       }
-      l2={[canceled ? <span class="tf-tight">Canceled</span> : status && <StatusTag status={status} plain />, headsign && `→\u00a0${headsign}`, alertCount > 0 && <AlertCount count={alertCount} />]}
+      l2={[
+        canceled ? (
+          <span class="tf-tight">Canceled</span>
+        ) : (
+          status && (
+            <>
+              <StatusTag status={status} plain />
+              {crowding && <Crowding level={crowding} place="status" />}
+            </>
+          )
+        ),
+        headsign && `→\u00a0${headsign}`, alertCount > 0 && <AlertCount count={alertCount} />]}
       map={data ? { trip: pin.second.trip, stop: pin.second.board, title: vehicle, marks: [{ stop: pin.second.board, kind: 'yours' }], pin: sheetPin, stops: data.stops } : undefined}
       panel={
         <>

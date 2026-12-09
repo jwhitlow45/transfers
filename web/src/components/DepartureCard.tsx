@@ -9,7 +9,7 @@ import { walkSeconds } from '../../../shared/walk.ts';
 import { TimeLink } from '../track.tsx';
 import { chipLabel, pinLabel, shortStopName, spokenCrowding, spokenRoute, statusAt, statusOf, vehicleAt } from '../view.ts';
 import { Collapse } from './Collapse.tsx';
-import { WithCrowding } from './Crowding.tsx';
+import { Crowding } from './Crowding.tsx';
 import { ConnectionRow, connectionMap } from './ConnectionRow.tsx';
 import { Departed } from './Departed.tsx';
 import { Dots } from './Dots.tsx';
@@ -129,28 +129,31 @@ export function DepartureCard({ departure, group, next, alightName, noun, walk, 
         <span class="tf-band__line">
           <RouteChip route={route} size="band" color={color} hidden />
           <span class="tf-band__time">
-            <WithCrowding level={crowding}>
-              {leadMap ? (
-                <TimeLink {...leadMap}>{clock(departure.at)}</TimeLink>
-              ) : (
-                <TimeLink
-                  trip={departure.trip}
-                  stop={context.data.stops[group.board]}
-                  title={vehicleAt(route, departure.at)}
-                  color={color}
-                  // A route already at From is boarded there.
-                  marks={[{ stop: group.board, kind: 'yours' }]}
-                  {...(walk ? { pin: { pinned: walkPinned, label: walkPinLabel, set: setWalkPinned } } : {})}
-                >
-                  {clock(departure.at)}
-                </TimeLink>
-              )}
-            </WithCrowding>
+            {leadMap ? (
+              <TimeLink {...leadMap}>
+                {clock(departure.at)}
+                {crowding && <Crowding level={crowding} place="time" />}
+              </TimeLink>
+            ) : (
+              <TimeLink
+                trip={departure.trip}
+                stop={context.data.stops[group.board]}
+                title={vehicleAt(route, departure.at)}
+                color={color}
+                // A route already at From is boarded there.
+                marks={[{ stop: group.board, kind: 'yours' }]}
+                {...(walk ? { pin: { pinned: walkPinned, label: walkPinLabel, set: setWalkPinned } } : {})}
+              >
+                {clock(departure.at)}
+                {crowding && <Crowding level={crowding} place="time" />}
+              </TimeLink>
+            )}
           </span>
         </span>
         {/* Every status, the Scheduled tag too, has the line under the time, as in every row. */}
         <span class="tf-band__sub" aria-hidden="true">
           <StatusTag status={status} hidden />
+          {crowding && <Crowding level={crowding} place="status" />}
         </span>
         {toward && (
           <span class="tf-band__sub tf-band__toward" aria-hidden="true">

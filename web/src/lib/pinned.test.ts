@@ -179,6 +179,13 @@ test("a trip pinned from the results before the server's first answer keeps thos
   deepStrictEqual(pinnedNow({ ...pin, last }, data, undefined).pinned?.second?.on, last.second.on);
 });
 
+test('a pinned trip shown from its last answer keeps its times but not how full its vehicles were', () => {
+  const pin = { first: { trip: 'SF:a', alight: 'SF:off' }, second: { trip: 'SF:b', board: 'SF:13477' }, at: 800, ends: 830 };
+  const leg = (trip: string) => ({ trip, route: 'SF:48', on: { stop: 'SF:13477', at: 800, delay: 0 }, off: null, live: true, crowding: 'standing' as const });
+  const shown = pinnedNow({ ...pin, last: { first: leg('SF:a'), second: leg('SF:b') } }, null, undefined).pinned!;
+  deepStrictEqual([shown.first?.crowding, shown.second?.crowding, shown.second?.on?.at], [undefined, undefined, 800]);
+});
+
 test('pinning says so, and that it replaced what was pinned before, by kind', () => {
   const pinnedTrip = { second: { trip: 'SF:m3', board: 'SF:13477' }, at: 817, ends: 827, last: trip };
   const arrival = { second: { trip: 'SF:m4', board: 'SF:13477' }, at: 900, ends: 960, arrival: { route: 'SF:48', headsign: 'Potrero' } };

@@ -6,7 +6,7 @@ import { SAVED_COLORS } from '../lib/color.ts';
 import { type NextConnection, laterSpoken, laterText } from '../lib/summary.ts';
 import { type PinAction, TimeLink } from '../track.tsx';
 import { Num } from './Countdown.tsx';
-import { WithCrowding } from './Crowding.tsx';
+import { Crowding } from './Crowding.tsx';
 import { RouteChip } from './RouteChip.tsx';
 import { StatusTag, Warnline } from './StatusTag.tsx';
 import { Chain, Name } from './Whole.tsx';
@@ -223,14 +223,14 @@ export function SavedTripBody({ chain, named, windowText, next, trackPin, loadin
                 <Fragment key={index}>
                   <div class="tf-l1">
                     <RouteChip route={leg.route} hidden />
-                    <WithCrowding level={leg.crowding}>
-                      <TimeLink {...next.track} {...(trackPin ? { pin: trackPin } : {})}>
-                        {clock(leg.at)}
-                      </TimeLink>
-                    </WithCrowding>
+                    <TimeLink {...next.track} {...(trackPin ? { pin: trackPin } : {})}>
+                      {clock(leg.at)}
+                      {leg.crowding && <Crowding level={leg.crowding} place="time" />}
+                    </TimeLink>
                   </div>
                   <div class="tf-l2" aria-hidden="true">
                     <StatusTag status={leg.status} plain />
+                    {leg.crowding && <Crowding level={leg.crowding} place="status" />}
                   </div>
                 </Fragment>
               ))}

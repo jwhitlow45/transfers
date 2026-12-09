@@ -143,18 +143,30 @@ export function steadyPinned(fresh: PinnedTrip, last: PinnedTrip | undefined, pi
   if (!last) return fresh;
   const keep = (now: PinnedLeg | null | undefined, before: PinnedLeg | null | undefined, offAt: string | undefined): PinnedLeg | null => {
     if (!before || (now && now.trip !== before.trip) || !(now ?? before).added) return now ?? null;
-    if (!now) return { ...before, off: before.off?.stop === offAt ? before.off : null };
+    if (!now) return { ...lastSeen(before), off: before.off?.stop === offAt ? before.off : null };
     return { ...now, on: now.on ?? before.on, off: now.off ?? (before.off?.stop === offAt ? before.off : null) };
   };
   const second = keep(fresh.second, last.second, end);
   return pin.first ? { first: keep(fresh.first, last.first, pin.first.alight), second } : { second };
 }
 
+// A leg as last seen, without how full its vehicle was. That changes stop by stop, so an old level
+// says nothing of now, while old times still say about when a vehicle comes.
+function lastSeen(leg: PinnedLeg): PinnedLeg {
+  const { crowding: _, ...rest } = leg;
+  return rest;
+}
+
 // A pinned trip as its vehicles run now: the response's, steadied with the times last seen, or
 // those alone when the response has nothing for it. `fresh` is whether the response had it.
 export function pinnedNow(pin: Pin, data: TripResponse | null, dest: string | undefined): { pinned: PinnedTrip | null; fresh: boolean } {
   const fresh = data ? pinnedFor(pin, data, dest) : null;
-  if (!fresh) return { pinned: pin.last ?? null, fresh: false };
+  if (!fresh) {
+    const last = pin.last;
+    if (!last) return { pinned: null, fresh: false };
+    const second = last.second && lastSeen(last.second);
+    return { pinned: last.first === undefined ? { second } : { first: last.first && lastSeen(last.first), second }, fresh: false };
+  }
   return { pinned: steadyPinned(fresh, pin.last, pin, pinnedDestination(pin, data!, dest)), fresh: true };
 }
 

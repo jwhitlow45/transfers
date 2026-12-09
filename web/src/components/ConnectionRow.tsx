@@ -6,7 +6,7 @@ import { type CardContext, isTight } from '../lib/results.ts';
 import { TimeLink } from '../track.tsx';
 import { shortStopName, spokenCrowding, spokenRoute, statusAt } from '../view.ts';
 import { Num } from './Countdown.tsx';
-import { WithCrowding } from './Crowding.tsx';
+import { Crowding } from './Crowding.tsx';
 import { Dots } from './Dots.tsx';
 import { RouteChip } from './RouteChip.tsx';
 import { StopLink } from './StopLink.tsx';
@@ -96,15 +96,19 @@ export function ConnectionRow({ connection, departure, alightName, alight, board
         <div class="tf-rb__main">
           <div class="tf-l1">
             <RouteChip route={route} hidden />
-            <WithCrowding level={crowding}>
-              <TimeLink {...map}>{clock(connection.departs)}</TimeLink>
-            </WithCrowding>
+            <TimeLink {...map}>
+              {clock(connection.departs)}
+              {crowding && <Crowding level={crowding} place="time" />}
+            </TimeLink>
           </div>
           <Dots
             class="tf-l2"
             tag="div"
             parts={[
-              <StatusTag status={status} plain hidden />,
+              <>
+                <StatusTag status={status} plain hidden />
+                {crowding && <Crowding level={crowding} place="status" />}
+              </>,
               <>
                 {/* Plain, to keep the row simple: the time above opens the same vehicle's map. */}
                 <span class="tf-nowrap" aria-hidden="true">

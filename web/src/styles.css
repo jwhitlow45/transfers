@@ -261,14 +261,23 @@ button:disabled { opacity: .45; cursor: default; }
    tall, their ink spans the capitals' height, and lowered 0.08em their feet stand on the baseline.
    No text-indent of its own, as one inherited from a name that hangs its arrow (.tf-to) would
    shift the people back over the name. */
-.tf-crowd { display: inline-block; color: var(--muted); white-space: nowrap; text-indent: 0; }
+.tf-crowd { display: inline-block; margin-inline-start: var(--s2); color: var(--muted); white-space: nowrap; text-indent: 0; }
+.tf-crowd--labeled { margin-inline-start: 0; }
 .tf-crowd__people { width: calc(28 / 24 * 0.9em); height: 0.9em; vertical-align: -0.08em; }
 .tf-crowd__words { margin-inline-start: var(--s1); }
-/* Kept with the time or name before it (see WithCrowding and Toward), a title line's gap apart. */
 .tf-timed { white-space: nowrap; }
-:is(.tf-timed, .tf-to) .tf-crowd { margin-inline-start: var(--s2); }
-.tf-crowd__faint { opacity: .3; }
+.tf-crowd__faint { opacity: .4; }
 .tf-crowd--full { color: var(--late); }
+/* Full is the level a rider acts on, so its word is bold wherever it shows, as a late status is. */
+.tf-crowd--full .tf-crowd__words { font-weight: var(--weight-bold); }
+/* A row shows its people after its time, and on a narrow phone or at large text after its status,
+   where beside the time they would push it under its chip (the narrow phones' and large text's
+   widths, below). */
+.tf-crowd--by-status { display: none; }
+@container app (max-width: 359px) or (max-width: 22.4375rem) {
+  .tf-crowd--by-time { display: none; }
+  .tf-crowd--by-status { display: inline-block; }
+}
 
 /* ── route chip ────────────────────────────────────── */
 /* Tabular digits wherever a chip is, so one route's chip is one width in every line, those set in

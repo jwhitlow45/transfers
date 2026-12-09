@@ -25,10 +25,11 @@ export const pinLabel = (...vehicles: (readonly [Route | undefined, number])[]) 
 
 export const spokenRoute = (route: Route) => (route.agency === 'BA' ? `BART ${route.name} line` : `${agencyName(route)} ${route.name}`);
 
-// How full a vehicle is, in words: shown beside its people on its map, and said in a spoken summary
-// after its status, as ", a few seats". Nothing is said where its agency does not report it.
-export const CROWDING_WORDS: Record<Crowding, string> = { seats: 'Seats free', few: 'Few seats', standing: 'Standing room', full: 'Full' };
-const CROWDING_SPOKEN: Record<Crowding, string> = { seats: 'seats free', few: 'a few seats', standing: 'standing room only', full: 'full' };
+// How full a vehicle is, in words, as Muni says it: shown beside its people on its map, and said in
+// a spoken summary after its status, as ", a few seats". Nothing is said where its agency does not
+// report it.
+export const CROWDING_WORDS: Record<Crowding, string> = { seats: 'Many seats', few: 'Few seats', standing: 'Standing room only', full: 'Full' };
+const CROWDING_SPOKEN: Record<Crowding, string> = { seats: 'many seats', few: 'a few seats', standing: 'standing room only', full: 'full' };
 export const spokenCrowding = (crowding: Crowding | undefined) => (crowding ? `, ${CROWDING_SPOKEN[crowding]}` : '');
 
 // The agency's own page for a stop, with its live arrivals: SFMTA's for a Muni stop, by the code

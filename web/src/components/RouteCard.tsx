@@ -8,7 +8,7 @@ import { RouteChip } from './RouteChip.tsx';
 import { PinnedTag, StatusTag } from './StatusTag.tsx';
 import { Num } from './Countdown.tsx';
 import { Toward } from './Whole.tsx';
-import { WithCrowding } from './Crowding.tsx';
+import { Crowding } from './Crowding.tsx';
 
 // Nearby's rows and a stop's page share these: a heading and a card for each route and direction
 // boarding at a stop, and a row for each arrival.
@@ -72,14 +72,14 @@ export function ArrivalItem({ arrival, route, chip, stop, board, now, pin }: {
         <div class="tf-rb__main">
           <div class="tf-l1">
             {chip && <RouteChip route={route} size="sm" label={route?.agency === 'BA' ? route.name : undefined} hidden />}
-            <WithCrowding level={arrival.crowding}>
-              <TimeLink trip={arrival.trip} stop={stop} title={vehicleAt(route, arrival.at)} marks={[{ stop: board, kind: 'yours' }]} pin={action}>
-                {clock(arrival.at)}
-              </TimeLink>
-            </WithCrowding>
+            <TimeLink trip={arrival.trip} stop={stop} title={vehicleAt(route, arrival.at)} marks={[{ stop: board, kind: 'yours' }]} pin={action}>
+              {clock(arrival.at)}
+              {arrival.crowding && <Crowding level={arrival.crowding} place="time" />}
+            </TimeLink>
           </div>
           <div class="tf-l2" aria-hidden="true">
             <StatusTag status={status} plain />
+            {arrival.crowding && <Crowding level={arrival.crowding} place="status" />}
           </div>
           {pin?.pinned && (
             <div class="tf-l2" aria-hidden="true">

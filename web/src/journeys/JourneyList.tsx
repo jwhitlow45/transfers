@@ -1,7 +1,7 @@
 import { useId, useState } from 'preact/hooks';
 import type { Journey, JourneyLeg, JourneysResponse, RideLeg } from '../../../shared/journeys.ts';
 import { Collapse } from '../components/Collapse.tsx';
-import { WithCrowding } from '../components/Crowding.tsx';
+import { Crowding } from '../components/Crowding.tsx';
 import { Clock, Num } from '../components/Countdown.tsx';
 import { EmptyState } from '../components/EmptyState.tsx';
 import { Dots } from '../components/Dots.tsx';
@@ -206,10 +206,13 @@ function Step({ leg, at, scheduled, data, lastRide }: { leg: JourneyLeg; at: num
           <Name text={`Toward ${leg.toward}`} />
         </span>
         <span class="tf-l2">
-          <WithCrowding level={leg.crowding}>
-            <StatusTag status={statusOf(leg.departDelay, leg.live, false, leg.notStarted)} plain />
-          </WithCrowding>
-          {leg.crowding && <span class="tf-sr">{spokenCrowding(leg.crowding)}</span>}
+          <StatusTag status={statusOf(leg.departDelay, leg.live, false, leg.notStarted)} plain />
+          {leg.crowding && (
+            <>
+              <Crowding level={leg.crowding} />
+              <span class="tf-sr">{spokenCrowding(leg.crowding)}</span>
+            </>
+          )}
         </span>
         <Dots
           class="tf-l2"
