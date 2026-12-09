@@ -6,7 +6,7 @@ const stored = new Map<string, string>();
 Object.assign(globalThis, {
   localStorage: { getItem: (key: string) => stored.get(key) ?? null, setItem: (key: string, value: string) => void stored.set(key, value), removeItem: (key: string) => void stored.delete(key) },
 });
-const { DEFAULT_SETTINGS, dismissNotice, loadCached, loadDismissed, loadPins, loadSettings, onPinsChange, saveCached, savePin, saveSettings } = await import('./storage.ts');
+const { DEFAULT_SETTINGS, crowdingIsOld, dismissNotice, loadDismissed, loadPins, loadSettings, onPinsChange, savePin, saveSettings, withoutCrowding } = await import('./storage.ts');
 
 const notice = (id: string) => ({ id, kicker: 'Notice · Muni', title: id, body: null, meta: 'Muni' });
 
@@ -127,9 +127,8 @@ test('undoing an unpin puts the pin back in its place among the pins', async () 
   for (const from of ['first', 'middle', 'last']) savePin(search(from), null);
 });
 
-test('a stored answer over 10 minutes old keeps its times but no longer says how full its vehicles are', () => {
-  const answer = { rows: [{ arrivals: [{ trip: 'SF:t1', at: 1_000, crowding: 'standing' }] }] };
-  saveCached('/api/stop?stop=SF:13477', answer, 1_000_000);
-  deepStrictEqual(loadCached('/api/stop?stop=SF:13477', 1_000_000 + 10 * 60_000)?.data, answer);
-  deepStrictEqual(loadCached('/api/stop?stop=SF:13477', 1_000_000 + 10 * 60_000 + 1)?.data, { rows: [{ arrivals: [{ trip: 'SF:t1', at: 1_000 }] }] });
+test('an answer over 10 minutes old keeps its times but no longer says how full its vehicles are', () => {
+  const answer = { rows: [{ arrivals: [{ trip: 'SF:t1', at: 1_000, crowding: 'standing' }] }], pinned: { second: { trip: 'SF:t1', crowding: 'few' } } };
+  deepStrictEqual([crowdingIsOld(1_000_000, 1_000_000 + 10 * 60_000), crowdingIsOld(1_000_000, 1_000_000 + 10 * 60_000 + 1), crowdingIsOld(null, 1_000_000)], [false, true, false]);
+  deepStrictEqual(withoutCrowding(answer), { rows: [{ arrivals: [{ trip: 'SF:t1', at: 1_000 }] }], pinned: { second: { trip: 'SF:t1' } } });
 });

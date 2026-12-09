@@ -283,15 +283,20 @@ export function rememberRecent(search: Search, via?: string) {
 }
 
 // The last response for each request, shown at once on return or while offline.
-// A stored answer this old no longer says how full its vehicles are: a level changes stop by stop,
-// and the server itself drops a vehicle's report after 10 minutes. Its times still say about when
-// each vehicle comes, and the page marks them out of date.
-const CROWDING_MS = 10 * 60_000;
+export function loadCached<T>(url: string) {
+  return readStored<{ data: T; fetchedAt: number } | null>(`cache:${url}`, null);
+}
 
-export function loadCached<T>(url: string, now = Date.now()) {
-  const cached = readStored<{ data: T; fetchedAt: number } | null>(`cache:${url}`, null);
-  if (!cached || now - cached.fetchedAt <= CROWDING_MS) return cached;
-  return { ...cached, data: JSON.parse(JSON.stringify(cached.data), (key, value) => (key === 'crowding' ? undefined : value)) as T };
+// An answer this old no longer says how full its vehicles are, whether stored or kept on screen
+// through failed refreshes: a level changes stop by stop, and the server itself drops a vehicle's
+// report after 10 minutes. Its times still say about when each vehicle comes, and the page marks
+// them out of date.
+const CROWDING_MS = 10 * 60_000;
+export const crowdingIsOld = (fetchedAt: number | null, now: number) => fetchedAt !== null && now - fetchedAt > CROWDING_MS;
+
+// The answer without how full any of its vehicles is.
+export function withoutCrowding<T>(data: T): T {
+  return JSON.parse(JSON.stringify(data), (key, value) => (key === 'crowding' ? undefined : value)) as T;
 }
 
 export function saveCached(url: string, data: unknown, fetchedAt = Date.now()) {

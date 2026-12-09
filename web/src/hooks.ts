@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { getJson } from './api.ts';
 import { usePeeking } from './gestures.ts';
 import { useScreenActive } from './layers.ts';
@@ -6,7 +6,7 @@ import type { PinnedLeg, StopResponse, TripResponse } from '../../shared/api.ts'
 import { stillWaiting } from './format.ts';
 import { pinnedEnd, pinnedNow, samePin, unpinTiming } from './lib/pinned.ts';
 import { pinnedArrival } from './lib/stop-pins.ts';
-import { type DeviceSettings, type Pin, type Search, loadCached, loadPin, saveCached } from './storage.ts';
+import { type DeviceSettings, type Pin, type Search, crowdingIsOld, loadCached, loadPin, saveCached, withoutCrowding } from './storage.ts';
 
 // The device clock, ticking every second so countdowns move offline too.
 export function useNow(intervalMs = 1000) {
@@ -226,7 +226,12 @@ export function usePoll<T>(url: string | null, intervalMs = 30_000, initial: { d
     };
   }, [url, intervalMs]);
 
-  return { ...state, settled, answered, refresh: () => tick.current() };
+  // Shown more than 10 minutes after it arrived, as stored or through failed refreshes, the answer
+  // says nothing of how full its vehicles are now (see crowdingIsOld). Pages render on their own
+  // clocks, so the people go once it is that old.
+  const old = crowdingIsOld(state.fetchedAt, Date.now());
+  const data = useMemo(() => (old && state.data ? withoutCrowding(state.data) : state.data), [state.data, old]);
+  return { ...state, data, settled, answered, refresh: () => tick.current() };
 }
 
 // A pinned trip as its vehicles run now (see pinnedNow). Keeps the pin's end and last times
