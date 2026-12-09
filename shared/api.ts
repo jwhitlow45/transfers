@@ -76,10 +76,11 @@ export type SearchResponse = {
 //   soon: the first vehicle leaves sooner than the rider can reach it.
 export type HiddenReason = 'short' | 'long' | 'soon';
 
-// How full a vehicle is now, as its passenger counters tell its agency: seats free, a few seats,
+// How full a vehicle is now, as its passenger counters tell its agency: many seats, a few seats,
 // standing room only, or full. Muni and Golden Gate Transit buses report it. BART and SamTrans do
-// not. Absent where the agency does not say, and for a trip whose vehicle is not on it yet. It is
-// how full the vehicle is where it is now, not where the rider will board it.
+// not. Absent where the agency does not say, and for a trip whose vehicle is not on it yet or has
+// yet to leave its first stop. It is how full the vehicle is where it is now, not where the rider
+// will board it.
 export type Crowding = 'seats' | 'few' | 'standing' | 'full';
 
 // A first vehicle that makes a departure of the second route.
