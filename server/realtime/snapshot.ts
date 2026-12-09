@@ -196,6 +196,9 @@ export type RtVehicle = {
 };
 export type VehicleSnapshot = { fetchedAt: number; byTrip: Map<string, RtVehicle> };
 
+// A vehicle's route keyed as its trip is: "SF:48" as sent, or a bare "48" given its trip's operator.
+const vehicleRoute = (routeId: string | undefined, agency: string) => (!routeId ? null : routeId.includes(':') ? routeId : `${agency}:${routeId}`);
+
 export function buildVehicleSnapshot(feed: FeedObject, fetchedAt: number, agencies: ReadonlySet<Agency>): VehicleSnapshot {
   const byTrip = new Map<string, RtVehicle>();
   for (const entity of feed.entity ?? []) {
@@ -210,7 +213,7 @@ export function buildVehicleSnapshot(feed: FeedObject, fetchedAt: number, agenci
       at: vehicle.timestamp ?? null,
       stopId: vehicle.stopId ?? null,
       sequence: vehicle.currentStopSequence ?? null,
-      route: vehicle.trip?.routeId?.includes(':') ? vehicle.trip.routeId : null,
+      route: vehicleRoute(vehicle.trip?.routeId, trip.agency),
       occupancy: vehicle.occupancyStatus ?? null,
     });
   }

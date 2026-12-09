@@ -3,6 +3,7 @@ import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { mock, test } from 'node:test';
+import { encodeFeed } from './feed.ts';
 import { KeyPool } from './keys.ts';
 import { Realtime } from './manager.ts';
 
@@ -10,20 +11,49 @@ test('during a 511 outage, page requests retry no sooner than the timer', async 
   mock.timers.enable({ apis: ['Date'], now: 1_791_000_000_000 });
   try {
     let tripRequests = 0;
+    let vehicleRequests = 0;
     const down = (async (url: string | URL | Request) => {
       if (String(url).includes('tripupdates')) tripRequests++;
+      if (String(url).includes('vehiclepositions')) vehicleRequests++;
       return new Response('down', { status: 503 });
     }) as typeof fetch;
     const realtime = new Realtime(new KeyPool(['a', 'b', 'c'], join(mkdtempSync(join(tmpdir(), 'manager-')), 'usage.json'), down), down);
     await realtime.current();
-    strictEqual(tripRequests, 1);
+    deepStrictEqual([tripRequests, vehicleRequests], [1, 1]);
     // Pages keep asking. Each failure still costs a request against the keys.
     mock.timers.tick(11_000);
     await realtime.current();
-    strictEqual(tripRequests, 1);
+    deepStrictEqual([tripRequests, vehicleRequests], [1, 1]);
     mock.timers.tick(realtime.tripSeconds * 1000);
     await realtime.current();
-    strictEqual(tripRequests, 2);
+    deepStrictEqual([tripRequests, vehicleRequests], [2, 2]);
+  } finally {
+    mock.timers.reset();
+  }
+});
+
+test('how full a vehicle is comes from the last vehicle positions, and from none once they are three intervals old', async () => {
+  mock.timers.enable({ apis: ['Date'], now: 1_791_000_000_000 });
+  try {
+    const at = 1_791_000_000;
+    let vehiclesUp = true;
+    const feed = encodeFeed({
+      header: { gtfsRealtimeVersion: '2.0', timestamp: at },
+      entity: [{ id: 'v1', vehicle: { trip: { tripId: 'SF:t1', routeId: 'SF:14' }, position: { latitude: 37.76, longitude: -122.42 }, timestamp: at, occupancyStatus: 'FEW_SEATS_AVAILABLE' } }],
+    });
+    const fake = (async (url: string | URL | Request) => {
+      if (String(url).includes('vehiclepositions') && vehiclesUp) return new Response(feed);
+      return new Response('down', { status: 503 });
+    }) as typeof fetch;
+    const realtime = new Realtime(new KeyPool(['a', 'b', 'c'], join(mkdtempSync(join(tmpdir(), 'manager-')), 'usage.json'), fake), fake);
+    await realtime.vehiclePositions();
+    deepStrictEqual([(await realtime.current()).crowding('SF:t1'), (await realtime.current()).crowding('SF:t2')], ['few', null]);
+    // Through a vehicle feed outage, the last positions say how full a vehicle is for three intervals.
+    vehiclesUp = false;
+    mock.timers.tick(realtime.tripSeconds * 3 * 1000);
+    strictEqual((await realtime.current()).crowding('SF:t1'), 'few');
+    mock.timers.tick(1000);
+    strictEqual((await realtime.current()).crowding('SF:t1'), null);
   } finally {
     mock.timers.reset();
   }

@@ -28,3 +28,16 @@ test('EMPTY counts only on a route that has reported another level within a week
   deepStrictEqual(trust.crowding(vehicle('SF:14', 'FULL', NOW - 11 * 60), NOW), null);
   deepStrictEqual(trust.crowding(vehicle('SF:14', 'FULL', null), NOW), 'full');
 });
+
+test('only a report fresh enough to show earns a route trust, dated when the vehicle made it', () => {
+  const trust = new CrowdingTrust();
+  // A vehicle whose last word, eight days old, is still in every fetch never earns its route trust.
+  const ghost = vehicle('SF:PH', 'STANDING_ROOM_ONLY', NOW - 8 * 86_400);
+  trust.note(snapshot(NOW - 60, [['SF:c1', ghost]]));
+  trust.note(snapshot(NOW, [['SF:c1', ghost]]));
+  deepStrictEqual(trust.crowding(vehicle('SF:PH', 'EMPTY'), NOW), null);
+  // Trust runs a week from the report, not from the fetch that carried it.
+  trust.note(snapshot(NOW, [['SF:b1', vehicle('SF:14', 'FEW_SEATS_AVAILABLE', NOW - 5 * 60)]]));
+  deepStrictEqual(trust.crowding(vehicle('SF:14', 'EMPTY', NOW + 7 * 86_400 - 6 * 60), NOW + 7 * 86_400 - 6 * 60), 'seats');
+  deepStrictEqual(trust.crowding(vehicle('SF:14', 'EMPTY', NOW + 7 * 86_400 - 4 * 60), NOW + 7 * 86_400 - 4 * 60), null);
+});

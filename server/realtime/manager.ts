@@ -60,7 +60,8 @@ export class Realtime {
     const waits: Promise<void>[] = [];
     if (due(this.trips, this.tripSeconds)) waits.push(this.refresh('trips'));
     if (due(this.alerts511, ALERT_SECONDS)) waits.push(this.refresh('alerts'));
-    if (due(this.vehicles, this.tripSeconds)) waits.push(this.refresh('vehicles'));
+    // Not waited for: they only say how full vehicles are, which the next poll can bring.
+    if (due(this.vehicles, this.tripSeconds)) void this.refresh('vehicles');
     // Waiting is bounded, so a slow feed delays the first page by seconds, not indefinitely.
     if (waits.length > 0) await Promise.race([Promise.allSettled(waits), new Promise((resolve) => setTimeout(resolve, 8000))]);
     return {

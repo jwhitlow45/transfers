@@ -33,12 +33,16 @@ export function crowdingOf(status: OccupancyStatus | null): Crowding | null {
 // around them reported every level. EMPTY counts only on a route whose vehicles have reported
 // another level within a week, so a counter that never says more is taken as saying nothing.
 // It starts empty, so after a restart a route's EMPTY waits for one of its vehicles to say more.
+// Only a report fresh enough to show counts, dated when the vehicle made it, so a vehicle whose
+// last word is old cannot keep renewing its route's trust.
 export class CrowdingTrust {
   private readonly reported = new Map<string, number>();
 
   note(snapshot: VehicleSnapshot) {
-    for (const { route, occupancy } of snapshot.byTrip.values()) {
-      if (route && occupancy && occupancy !== 'EMPTY' && crowdingOf(occupancy)) this.reported.set(route, snapshot.fetchedAt);
+    for (const { route, occupancy, at } of snapshot.byTrip.values()) {
+      const madeAt = at ?? snapshot.fetchedAt;
+      if (!route || occupancy === 'EMPTY' || !crowdingOf(occupancy) || snapshot.fetchedAt - madeAt > REPORT_SECONDS) continue;
+      if (madeAt > (this.reported.get(route) ?? -Infinity)) this.reported.set(route, madeAt);
     }
   }
 
