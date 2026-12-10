@@ -4,7 +4,7 @@ import type { Crowding as Level } from '../../../shared/api.ts';
 import { CROWDING_WORDS } from '../view.ts';
 
 // How many people each level draws, one more for each step fuller. Nearly empty draws one person
-// in outline, as no one on board.
+// in outline, as few or no riders on board.
 const PEOPLE: Record<Level, number> = { empty: 0, seats: 1, few: 2, standing: 3, full: 4 };
 
 // One person, 12 wide and 19 tall, standing in the middle of `x`, at the foot of a 24 tall box.
