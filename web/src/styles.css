@@ -262,24 +262,19 @@ button:disabled { opacity: .45; cursor: default; }
    No text-indent of its own, as one inherited from a name that hangs its arrow (.tf-to) would
    shift the people back over the name. */
 .tf-crowd { display: inline-block; margin-inline-start: var(--s2); color: var(--muted); white-space: nowrap; text-indent: 0; }
-.tf-crowd--labeled { margin-inline-start: 0; }
-.tf-crowd__people { width: calc(28 / 24 * 0.9em); height: 0.9em; vertical-align: -0.08em; }
-.tf-crowd__words { margin-inline-start: var(--s1); }
+.tf-crowd__people { height: 0.9em; vertical-align: -0.08em; }
 .tf-timed { white-space: nowrap; }
-.tf-crowd__faint { opacity: .4; }
 .tf-crowd--full { color: var(--late); }
-/* Full is the level a rider acts on, so its word is bold wherever it shows, as a late status is. */
-.tf-crowd--full .tf-crowd__words { font-weight: var(--weight-bold); }
 /* A row shows its people after its time, and where beside the time they would push it under its
    chip, after its status: under 375 px across, or as narrow in root ems at larger text. Full, a
-   word wider, takes the status line under 430 px. The widths are where a transfer row's longest
-   time, 12:59 PM, still fit beside its chip and the transfer column, measured in WebKit. */
+   person wider, takes the status line under 390 px. The widths are where a transfer row's widest
+   time still fits beside its chip and the transfer column, measured in WebKit. */
 .tf-crowd--by-status { display: none; }
 @container app (max-width: 374px) or (max-width: 23.375rem) {
   .tf-crowd--by-time { display: none; }
   .tf-crowd--by-status { display: inline-block; }
 }
-@container app (max-width: 429px) or (max-width: 26.8125rem) {
+@container app (max-width: 389px) or (max-width: 24.3125rem) {
   .tf-crowd--full.tf-crowd--by-time { display: none; }
   .tf-crowd--full.tf-crowd--by-status { display: inline-block; }
 }

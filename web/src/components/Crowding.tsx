@@ -3,8 +3,9 @@ import { useId } from 'preact/hooks';
 import type { Crowding as Level } from '../../../shared/api.ts';
 import { CROWDING_WORDS } from '../view.ts';
 
-// How many of the three people are drawn solid for each level.
-const SOLID: Record<Level, number> = { seats: 1, few: 2, standing: 3, full: 3 };
+// How many people each level draws, one more for each step fuller. Nearly empty draws one person
+// in outline, as no one on board.
+const PEOPLE: Record<Level, number> = { empty: 0, seats: 1, few: 2, standing: 3, full: 4 };
 
 // One person, 12 wide and 19 tall, standing in the middle of `x`, at the foot of a 24 tall box.
 const Person = ({ x }: { x: number }) => (
@@ -13,62 +14,71 @@ const Person = ({ x }: { x: number }) => (
     <path d={`M${x - 6} 22v-3a6 6 0 0 1 12 0v3z`} />
   </>
 );
-// Their middles: each stands a third behind the one on its left.
-const PLACES = [6, 14, 22];
+// The same person in outline, its stroke inside the solid one's edge, so both are one size.
+const Outline = () => (
+  <g fill="none" stroke="currentColor" stroke-width="1.75">
+    <circle cx="6" cy="6.5" r="2.625" />
+    <path d="M0.875 21.125v-2.125a5.125 5.125 0 0 1 10.25 0v2.125z" />
+  </g>
+);
 
-// How full a vehicle is, as Muni's signs at its stops show it: three people side by side, as many
-// of them solid as the vehicle is full and the rest faint, so the three read as a scale and the
-// mark keeps one width in every row. A person behind another is cut away around it, which keeps
-// them apart on any background. Full, with as many people as standing room, also says "Full" in
-// the late color, so it never rests on color alone.
+// How full a vehicle is, as Muni's signs at its stops show it: a person for each step, side by side,
+// each a third behind the one on its left and cut away around it, which keeps them apart on any
+// background. Full, four people, is the late color as well.
 //
 // It follows the words before it, a title line's gap on, joined to their last word so it never
 // takes a line of its own. `place` says which of a row's two lines it is on (see .tf-crowd--by-time):
 // after the time where there is room, or after the status on a narrow phone or at large text,
-// where it would push the time under its chip. `words` says what it means beside it, starting its
-// own line, as on a vehicle's map, where screen readers read the words. Otherwise it is hidden
-// from screen readers, as a row's spoken summary says it (see spokenCrowding).
-export function Crowding({ level, words = false, place }: { level: Level; words?: boolean; place?: 'time' | 'status' }) {
+// where it would push the time under its chip. It is hidden from screen readers, as a row's spoken
+// summary says it (see spokenCrowding).
+export function Crowding({ level, place }: { level: Level; place?: 'time' | 'status' }) {
   const id = useId();
-  const solid = SOLID[level];
+  const count = PEOPLE[level];
+  const places = Array.from({ length: count }, (_, index) => 6 + 8 * index);
+  const width = count === 0 ? 12 : 12 + 8 * (count - 1);
   return (
     <>
       {/* A word joiner: no line break between the words before and the people. */}
-      {!words && '\u2060'}
-      <span class={`tf-crowd tf-crowd--${level}${words ? ' tf-crowd--labeled' : ''}${place ? ` tf-crowd--by-${place}` : ''}`} aria-hidden={words ? undefined : 'true'}>
-        <svg class="tf-crowd__people" viewBox="0 0 28 24" fill="currentColor" aria-hidden="true">
+      {'\u2060'}
+      <span class={`tf-crowd tf-crowd--${level}${place ? ` tf-crowd--by-${place}` : ''}`} aria-hidden="true">
+        <svg class="tf-crowd__people" viewBox={`0 0 ${width} 24`} style={{ width: `${(width / 24) * 0.9}em` }} fill="currentColor" aria-hidden="true">
           {/* Not for hover, which a row's content does not take. In the text, so a part measured
               to fit a line (see Whole) measures again when the people come, go, or change. */}
           <title>{CROWDING_WORDS[level]}</title>
-          <defs>
-            {PLACES.slice(0, -1).map((x, index) => (
-              <mask key={x} id={`${id}-${index}`} maskUnits="userSpaceOnUse" x="0" y="0" width="28" height="24">
-                <rect width="28" height="24" fill="#fff" />
-                <g fill="#000" stroke="#000" stroke-width="3" stroke-linejoin="round">
-                  <Person x={x} />
-                </g>
-              </mask>
-            ))}
-          </defs>
-          {/* From the back, so each is cut around the one in front of it, on its left. */}
-          {PLACES.map((x, index) => ({ x, index }))
-            .reverse()
-            .map(({ x, index }) => (
-              <g key={x} class={index < solid ? undefined : 'tf-crowd__faint'} mask={index > 0 ? `url(#${id}-${index - 1})` : undefined}>
-                <Person x={x} />
-              </g>
-            ))}
+          {count === 0 ? (
+            <Outline />
+          ) : (
+            <>
+              <defs>
+                {places.slice(0, -1).map((x, index) => (
+                  <mask key={x} id={`${id}-${index}`} maskUnits="userSpaceOnUse" x="0" y="0" width={width} height="24">
+                    <rect width={width} height="24" fill="#fff" />
+                    <g fill="#000" stroke="#000" stroke-width="3" stroke-linejoin="round">
+                      <Person x={x} />
+                    </g>
+                  </mask>
+                ))}
+              </defs>
+              {/* From the back, so each is cut around the one in front of it, on its left. */}
+              {places
+                .map((x, index) => ({ x, index }))
+                .reverse()
+                .map(({ x, index }) => (
+                  <g key={x} mask={index > 0 ? `url(#${id}-${index - 1})` : undefined}>
+                    <Person x={x} />
+                  </g>
+                ))}
+            </>
+          )}
         </svg>
-        {(words || level === 'full') && <span class="tf-crowd__words">{CROWDING_WORDS[level]}</span>}
       </span>
     </>
   );
 }
 
 // A time with how full its vehicle is after it, on one line together, for a time that is not a
-// link to the vehicle's map (a time link holds the people itself, so a tap on them opens the map,
-// which says what they mean). Where the two do not fit beside a route's chip, they go under it
-// together, as a time alone does.
+// link to the vehicle's map (a time link holds the people itself, so a tap on them opens the map).
+// Where the two do not fit beside a route's chip, they go under it together, as a time alone does.
 export function WithCrowding({ level, children }: { level: Level | undefined; children: ComponentChildren }) {
   if (!level) return <>{children}</>;
   return (

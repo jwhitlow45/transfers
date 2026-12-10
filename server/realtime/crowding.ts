@@ -7,12 +7,13 @@ const TRUSTED_SECONDS = 7 * 86_400;
 // A vehicle's own report this old says nothing about how full it is now.
 const REPORT_SECONDS = 10 * 60;
 
-// The feed's occupancy in the app's four levels. The spec says its values need not form a scale,
-// so each is read as what it says: EMPTY and MANY_SEATS_AVAILABLE both leave seats free, and every
-// value past standing room is full. NO_DATA_AVAILABLE and NOT_BOARDABLE say nothing.
+// The feed's occupancy in the app's five levels. The spec says its values need not form a scale,
+// so each is read as what it says: EMPTY is few or no riders, and every value past standing room
+// is full. NO_DATA_AVAILABLE and NOT_BOARDABLE say nothing.
 export function crowdingOf(status: OccupancyStatus | null): Crowding | null {
   switch (status) {
     case 'EMPTY':
+      return 'empty';
     case 'MANY_SEATS_AVAILABLE':
       return 'seats';
     case 'FEW_SEATS_AVAILABLE':

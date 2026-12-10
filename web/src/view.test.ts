@@ -39,7 +39,7 @@ test('a status beside a countdown says not left only while the vehicle is held a
 
 test('how full a vehicle is follows its status in a spoken summary, and says nothing where unreported', () => {
   deepStrictEqual(
-    (['seats', 'few', 'standing', 'full', undefined] as const).map(spokenCrowding),
-    [', many seats', ', a few seats', ', standing room only', ', full', ''],
+    (['empty', 'seats', 'few', 'standing', 'full', undefined] as const).map(spokenCrowding),
+    [', nearly empty', ', many seats', ', a few seats', ', standing room only', ', full', ''],
   );
 });
