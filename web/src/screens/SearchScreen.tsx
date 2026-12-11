@@ -1,6 +1,6 @@
 import { Toward } from '../components/Whole.tsx';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
-import type { SearchResponse, StopResponse, TripResponse } from '../../../shared/api.ts';
+import type { Crowding as Level, SearchResponse, StopResponse, TripResponse } from '../../../shared/api.ts';
 import { apiUrl, getJson } from '../api.ts';
 import { Collapse } from '../components/Collapse.tsx';
 import { DataCredit } from '../components/DataCredit.tsx';
@@ -43,7 +43,7 @@ import {
   saveSaved,
   searchId,
 } from '../storage.ts';
-import { chipLabel, dayLabel, spokenCrowding, stopLabel } from '../view.ts';
+import { CROWDING_WORDS, chipLabel, dayLabel, spokenCrowding, stopLabel } from '../view.ts';
 import { AppLink } from '../components/AppLink.tsx';
 import { topUnderHeader } from '../lib/scroll.ts';
 import { tripPath } from '../../../shared/paths.ts';
@@ -624,6 +624,17 @@ function HowItWorks({ open: openAtFirst }: { open: boolean }) {
           Settings has your walking speed and longest walk, whether BART's elevator and escalator outages show, and more time to change at stations if you use elevators.
         </p>
         <p>Tap a connection or an arrival to pin it. It stays at the top of every page and updates live until you unpin it. Tap a time to follow its vehicle on a map.</p>
+        <p>People icons show how full a vehicle is, where its agency reports it:</p>
+        <ul class="tf-about__levels">
+          {(Object.keys(CROWDING_WORDS) as Level[]).map((level) => (
+            <li key={level}>
+              <span>
+                <Crowding level={level} />
+              </span>
+              <span>{CROWDING_WORDS[level]}</span>
+            </li>
+          ))}
+        </ul>
       </Collapse>
     </div>
   );
