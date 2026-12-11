@@ -624,7 +624,7 @@ function HowItWorks({ open: openAtFirst }: { open: boolean }) {
           Settings has your walking speed and longest walk, whether BART's elevator and escalator outages show, and more time to change at stations if you use elevators.
         </p>
         <p>Tap a connection or an arrival to pin it. It stays at the top of every page and updates live until you unpin it. Tap a time to follow its vehicle on a map.</p>
-        <p>People icons show how full a vehicle is, where its agency reports it:</p>
+        <p>People icons show how full a vehicle is, if its agency reports it:</p>
         <ul class="tf-about__levels">
           {(Object.keys(CROWDING_WORDS) as Level[]).map((level) => (
             <li key={level}>

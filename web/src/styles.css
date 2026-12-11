@@ -579,7 +579,7 @@ button:disabled { opacity: .45; cursor: default; }
 .tf-about p { margin: 0 0 var(--s3); padding-right: var(--pad); color: var(--muted); }
 .tf-about .tf-collapse--open { padding-top: var(--s2); }
 /* What each count of people means: the people in a column as wide as the widest, its words beside. */
-.tf-about__levels { display: grid; grid-template-columns: max-content 1fr; column-gap: var(--s3); margin: 0 0 var(--s3); padding: 0; list-style: none; color: var(--muted); }
+.tf-about__levels { display: grid; grid-template-columns: max-content 1fr; column-gap: var(--s3); margin: 0 0 var(--s3); padding: 0 var(--pad) 0 0; list-style: none; color: var(--muted); }
 .tf-about__levels li { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; align-items: baseline; }
 .tf-about__levels .tf-crowd { margin-inline-start: 0; }
 
