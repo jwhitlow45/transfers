@@ -24,7 +24,8 @@ const Outline = () => (
 
 // How full a vehicle is, as Muni's signs at its stops show it: a person for each step, side by side,
 // each a third behind the one on its left and cut away around it, which keeps them apart on any
-// background. Full, four people, is the late color as well.
+// background. Full, four people, is the caution color as well, not the late color, as a late time's
+// red often stands just before it.
 //
 // It follows the words before it, a title line's gap on, joined to their last word so it never
 // takes a line of its own. `place` says which of a row's two lines it is on (see .tf-crowd--by-time):

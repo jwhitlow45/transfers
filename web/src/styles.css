@@ -80,6 +80,7 @@
   --on-field: #eef6ff;
   --on-field-muted: #b9cadb;
   --on-field-late: oklch(0.8 0.12 28);
+  --on-field-caution: oklch(0.85 0.11 80);
   --late: oklch(0.5 0.18 28);
   --late-tint: oklch(0.93 0.04 28);
   --early: oklch(0.48 0.17 300);
@@ -97,7 +98,7 @@
     --divider: rgba(205, 217, 229, .14); --line: rgba(205, 217, 229, .5);
     --accent: #8fb5dc; --accent-ink: #b5d4f4; --accent-tint: #2c4258; --pinned-bg: #243345;
     --primary: #8fb5dc; --on-primary: #14191f;
-    --field: #2d3b4c; --on-field: #ecf3fb; --on-field-muted: #bccad9; --on-field-late: oklch(0.8 0.12 28); --chosen: #8fb5dc;
+    --field: #2d3b4c; --on-field: #ecf3fb; --on-field-muted: #bccad9; --on-field-late: oklch(0.8 0.12 28); --on-field-caution: oklch(0.85 0.11 80); --chosen: #8fb5dc;
     --late: oklch(0.77 0.13 28); --late-tint: oklch(0.33 0.065 28);
     --early: oklch(0.8 0.11 300); --early-tint: oklch(0.33 0.055 300);
     --caution: oklch(0.84 0.11 80); --caution-tint: oklch(0.33 0.045 80);
@@ -110,7 +111,7 @@
   --divider: rgba(205, 217, 229, .14); --line: rgba(205, 217, 229, .5);
   --accent: #8fb5dc; --accent-ink: #b5d4f4; --accent-tint: #2c4258; --pinned-bg: #243345;
   --primary: #8fb5dc; --on-primary: #14191f;
-  --field: #2d3b4c; --on-field: #ecf3fb; --on-field-muted: #bccad9; --on-field-late: oklch(0.8 0.12 28); --chosen: #8fb5dc;
+  --field: #2d3b4c; --on-field: #ecf3fb; --on-field-muted: #bccad9; --on-field-late: oklch(0.8 0.12 28); --on-field-caution: oklch(0.85 0.11 80); --chosen: #8fb5dc;
   --late: oklch(0.77 0.13 28); --late-tint: oklch(0.33 0.065 28);
   --early: oklch(0.8 0.11 300); --early-tint: oklch(0.33 0.055 300);
   --caution: oklch(0.84 0.11 80); --caution-tint: oklch(0.33 0.045 80);
@@ -264,7 +265,7 @@ button:disabled { opacity: .45; cursor: default; }
 .tf-crowd { display: inline-block; margin-inline-start: var(--s2); color: var(--muted); white-space: nowrap; text-indent: 0; }
 .tf-crowd__people { height: 0.9em; vertical-align: -0.08em; }
 .tf-timed { white-space: nowrap; }
-.tf-crowd--full { color: var(--late); }
+.tf-crowd--full { color: var(--caution); }
 /* A row shows its people after its time, and where beside the time they would push it under its
    chip, after its status: under 375 px across, or as narrow in root ems at larger text. Full, a
    person wider, takes the status line under 390 px. The widths are where a transfer row's widest
@@ -311,7 +312,7 @@ button:disabled { opacity: .45; cursor: default; }
 .tf-tag-pinned { display: inline-flex; align-items: center; gap: var(--s1); color: var(--accent-ink); font-weight: var(--weight-bold); white-space: nowrap; }
 .tf-band .tf-tag-pinned { color: var(--on-field); }
 .tf-band .tf-crowd { color: var(--on-field-muted); }
-.tf-band .tf-crowd--full { color: var(--on-field-late); }
+.tf-band .tf-crowd--full { color: var(--on-field-caution); }
 /* A line of warning under a card's rows (see Warnline). */
 .tf-warnline { display: flex; align-items: flex-start; gap: var(--s2); margin: 0; font-weight: var(--weight-bold); }
 .tf-warnline svg { flex: none; margin-top: 0.15em; }
