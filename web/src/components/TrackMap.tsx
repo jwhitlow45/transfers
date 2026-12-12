@@ -235,9 +235,9 @@ export function TrackMap({ tracked }: { tracked: Tracked }) {
       </Vehicle>
       {next && nextLabels && (
         // The vehicle the rider changes to, from where it is now to where they board it, and on to
-        // where they leave it. Where it is goes under its name, as the first vehicle's does above
+        // where they leave it. Where it is follows its status, as the first vehicle's goes above
         // the map.
-        <Vehicle leg={next} route={nextRoute} color={transfer?.color} now={now} where={legStatus(next, data.stops, 'the transfer stop')}>
+        <Vehicle leg={next} route={nextRoute} color={transfer?.color} now={now} place={legPlace(next, data.stops, 'the transfer stop')}>
           <LegList leg={next} stops={data.stops} labels={nextLabels} now={now} role={nextRole} notes={nextNotes} name={nextName} />
         </Vehicle>
       )}
@@ -250,7 +250,9 @@ export function TrackMap({ tracked }: { tracked: Tracked }) {
 // in the words its row in the results uses, how full it is, and where it is, over its stops. A trip
 // the feed predicts none of carries the one Scheduled tag here, so its times and countdowns below
 // stay bare (J, 2026-10-03).
-function Vehicle({ leg, route, color, where, now, children }: { leg: TrackLeg; route: Route | undefined; color: string | undefined; where?: string; now: number; children: ComponentChildren }) {
+// `place` is where it is (see legPlace), null when it has no position, and left out where the sheet
+// says it elsewhere.
+function Vehicle({ leg, route, color, place, now, children }: { leg: TrackLeg; route: Route | undefined; color: string | undefined; place?: string | null; now: number; children: ComponentChildren }) {
   // A server from before the map carried a status knows a canceled trip only by its missing vehicle.
   const canceled = leg.canceled === true || leg.missing === 'canceled';
   // Yet to leave its first stop only while its time at the stop watched holds it as coming (see
@@ -258,10 +260,12 @@ function Vehicle({ leg, route, color, where, now, children }: { leg: TrackLeg; r
   const watchedAt = leg.targetIndex === null ? null : (leg.path[leg.targetIndex]?.at ?? null);
   const notStarted = watchedAt === null ? leg.notStarted : stillWaiting(watchedAt, now, leg.notStarted);
   const crowding = canceled ? undefined : leg.vehicle?.crowding;
-  // Where it is joins the status line after a dot, as a row's parts do (J, 2026-12-11), when it is a
-  // place. Without a position it is a sentence that says why, which keeps a line of its own.
-  const place = where && (leg.passed || leg.stopsAway !== null) ? where : undefined;
-  const note = place ? undefined : where;
+  // An ended trip's delay no longer matters.
+  const ended = leg.missing === 'ended' && !canceled;
+  const status = statusOf(leg.delay ?? null, !leg.scheduled, canceled, notStarted);
+  // Where it is follows its status after a dot, as a row's parts do (J, 2026-12-11). Without a
+  // position, a sentence on a line of its own says why, unless its status already does.
+  const why = place === null && !canceled && !ended ? MISSING[leg.missing ?? 'unknown'] : undefined;
   return (
     <section class="tf-track__veh">
       <h3 class="tf-track__veh-head">
@@ -272,26 +276,22 @@ function Vehicle({ leg, route, color, where, now, children }: { leg: TrackLeg; r
       </h3>
       {/* Its own line: beside where the vehicle heads, the status read as part of the place's name
           (J, 2026-12-11). How full it is follows the status, as in a row. */}
-      <Dots
-        tag="p"
-        class="tf-track__veh-state"
-        parts={[
-          <>
-            {/* An ended trip's delay no longer matters. */}
-            {leg.missing === 'ended' && !canceled ? <span class="tf-track__state">Ended</span> : <StatusTag status={statusOf(leg.delay ?? null, !leg.scheduled, canceled, notStarted)} />}
-            {crowding && (
-              <>
-                <Crowding level={crowding} />
-                <span class="tf-sr">{spokenCrowding(crowding)}</span>
-              </>
-            )}
-            {/* A screen reader hears no dot, so a pause in its place. */}
-            {place && <span class="tf-sr">,</span>}
-          </>,
-          place,
-        ]}
-      />
-      {note && <p class="tf-track__veh-where">{note}</p>}
+      <p class="tf-track__veh-state">
+        {/* Said in one piece, as a row's summary is, since a screen reader hears no dot and may stop
+            at each part. */}
+        <span class="tf-sr">{`${ended ? 'Ended' : status.label}${spokenCrowding(crowding)}${place ? `, ${place}` : ''}`}</span>
+        <Dots
+          hidden
+          parts={[
+            <>
+              {ended ? <span class="tf-track__state">Ended</span> : <StatusTag status={status} hidden />}
+              {crowding && <Crowding level={crowding} />}
+            </>,
+            place ?? undefined,
+          ]}
+        />
+      </p>
+      {why && <p class="tf-track__veh-where">{why}</p>}
       {children}
     </section>
   );
@@ -655,13 +655,20 @@ function LegVehicle({ drawn: { leg, color }, unit }: { drawn: Drawn; unit: numbe
   );
 }
 
-// Where a leg's vehicle stands against the stop watched on it.
-function legStatus(leg: TrackLeg, stops: Record<string, Stop>, fallback: string) {
+// Where a leg's vehicle stands against the stop watched on it, as words to follow its status after a
+// dot, or null when it has no position.
+function legPlace(leg: TrackLeg, stops: Record<string, Stop>, fallback: string): string | null {
   const target = shortStopName(stops[leg.target], fallback);
-  if (leg.passed) return `It has gone past ${target}`;
-  if (leg.stopsAway === null) return MISSING[leg.missing ?? 'unknown'];
+  if (leg.passed) return `it has gone past ${target}`;
+  if (leg.stopsAway === null) return null;
   if (leg.stopsAway === 0) return `${target} is its next stop`;
-  return `${leg.vehicle?.estimate ? 'About ' : ''}${leg.stopsAway} stop${leg.stopsAway === 1 ? '' : 's'} before ${target}`;
+  return `${leg.vehicle?.estimate ? 'about ' : ''}${leg.stopsAway} stop${leg.stopsAway === 1 ? '' : 's'} before ${target}`;
+}
+
+// The same as a sentence, or without a position, why there is none.
+function legStatus(leg: TrackLeg, stops: Record<string, Stop>, fallback: string) {
+  const place = legPlace(leg, stops, fallback);
+  return place === null ? MISSING[leg.missing ?? 'unknown'] : `${place[0]!.toUpperCase()}${place.slice(1)}`;
 }
 
 // One leg's stops as a list, the way the vehicle travels, from its next stop, or a labeled stop it
