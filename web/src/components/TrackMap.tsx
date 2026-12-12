@@ -246,8 +246,8 @@ export function TrackMap({ tracked }: { tracked: Tracked }) {
   );
 }
 
-// One vehicle's part of the sheet: its chip, where it heads, its status at the stop watched, in the
-// words its row in the results uses, and how full it is, then where it is, over its stops. A trip
+// One vehicle's part of the sheet: its chip and where it heads, then its status at the stop watched,
+// in the words its row in the results uses, and how full it is, then where it is, over its stops. A trip
 // the feed predicts none of carries the one Scheduled tag here, so its times and countdowns below
 // stay bare (J, 2026-10-03).
 function Vehicle({ leg, route, color, where, now, children }: { leg: TrackLeg; route: Route | undefined; color: string | undefined; where?: string; now: number; children: ComponentChildren }) {
@@ -263,17 +263,21 @@ function Vehicle({ leg, route, color, where, now, children }: { leg: TrackLeg; r
       <h3 class="tf-track__veh-head">
         <RouteChip route={route} {...(color ? { color } : {})} />
         <span class="tf-track__veh-to">
-          toward <Name text={leg.headsign} /> {/* An ended trip's delay no longer matters. */}
-          {leg.missing === 'ended' && !canceled ? <span class="tf-track__state">Ended</span> : <StatusTag status={statusOf(leg.delay ?? null, !leg.scheduled, canceled, notStarted)} />}
-          {/* How full it is follows its status, as in a row, so it adds no line (J, 2026-12-10). */}
-          {crowding && (
-            <>
-              <Crowding level={crowding} />
-              <span class="tf-sr">{spokenCrowding(crowding)}</span>
-            </>
-          )}
+          toward <Name text={leg.headsign} />
         </span>
       </h3>
+      {/* Its own line, as beside where the vehicle heads the status read as part of the place's name
+          (J, 2026-12-11). How full it is follows the status, as in a row. */}
+      <p class="tf-track__veh-state">
+        {/* An ended trip's delay no longer matters. */}
+        {leg.missing === 'ended' && !canceled ? <span class="tf-track__state">Ended</span> : <StatusTag status={statusOf(leg.delay ?? null, !leg.scheduled, canceled, notStarted)} />}
+        {crowding && (
+          <>
+            <Crowding level={crowding} />
+            <span class="tf-sr">{spokenCrowding(crowding)}</span>
+          </>
+        )}
+      </p>
       {where && <p class="tf-track__veh-where">{where}</p>}
       {children}
     </section>
