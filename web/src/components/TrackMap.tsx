@@ -266,7 +266,7 @@ function Vehicle({ leg, route, color, where, now, children }: { leg: TrackLeg; r
           toward <Name text={leg.headsign} />
         </span>
       </h3>
-      {/* Its own line, as beside where the vehicle heads the status read as part of the place's name
+      {/* Its own line: beside where the vehicle heads, the status read as part of the place's name
           (J, 2026-12-11). How full it is follows the status, as in a row. */}
       <p class="tf-track__veh-state">
         {/* An ended trip's delay no longer matters. */}

@@ -92,7 +92,7 @@
 .tf-track .tf-track__veh-head { display: flex; align-items: flex-start; gap: 0 var(--tm-2); margin: 0; font-size: var(--tm-title); font-weight: 700; line-height: 1.3; text-wrap: balance; }
 .tf-track__veh-head > .tf-chip { margin-block: calc((1.75rem - 1.5em) / 2); }
 .tf-track__veh-to { min-width: 0; padding-block: calc((1.75rem - 1.3em) / 2); overflow-wrap: break-word; }
-.tf-track__state { font-size: var(--tm-body); font-weight: 700; }
+.tf-track__state { font-weight: 700; }
 /* The status and where the vehicle is sit close under the heading, as its lines. */
 .tf-track .tf-track__veh-state, .tf-track .tf-track__veh-where { margin-top: calc(-1 * var(--tm-1)); }
 .tf-track__veh-where { color: var(--muted); }
