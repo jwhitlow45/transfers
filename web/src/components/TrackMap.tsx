@@ -247,7 +247,7 @@ export function TrackMap({ tracked }: { tracked: Tracked }) {
 }
 
 // One vehicle's part of the sheet: its chip and where it heads, then its status at the stop watched,
-// in the words its row in the results uses, and how full it is, then where it is, over its stops. A trip
+// in the words its row in the results uses, how full it is, and where it is, over its stops. A trip
 // the feed predicts none of carries the one Scheduled tag here, so its times and countdowns below
 // stay bare (J, 2026-10-03).
 function Vehicle({ leg, route, color, where, now, children }: { leg: TrackLeg; route: Route | undefined; color: string | undefined; where?: string; now: number; children: ComponentChildren }) {
@@ -258,6 +258,10 @@ function Vehicle({ leg, route, color, where, now, children }: { leg: TrackLeg; r
   const watchedAt = leg.targetIndex === null ? null : (leg.path[leg.targetIndex]?.at ?? null);
   const notStarted = watchedAt === null ? leg.notStarted : stillWaiting(watchedAt, now, leg.notStarted);
   const crowding = canceled ? undefined : leg.vehicle?.crowding;
+  // Where it is joins the status line after a dot, as a row's parts do (J, 2026-12-11), when it is a
+  // place. Without a position it is a sentence that says why, which keeps a line of its own.
+  const place = where && (leg.passed || leg.stopsAway !== null) ? where : undefined;
+  const note = place ? undefined : where;
   return (
     <section class="tf-track__veh">
       <h3 class="tf-track__veh-head">
@@ -268,17 +272,26 @@ function Vehicle({ leg, route, color, where, now, children }: { leg: TrackLeg; r
       </h3>
       {/* Its own line: beside where the vehicle heads, the status read as part of the place's name
           (J, 2026-12-11). How full it is follows the status, as in a row. */}
-      <p class="tf-track__veh-state">
-        {/* An ended trip's delay no longer matters. */}
-        {leg.missing === 'ended' && !canceled ? <span class="tf-track__state">Ended</span> : <StatusTag status={statusOf(leg.delay ?? null, !leg.scheduled, canceled, notStarted)} />}
-        {crowding && (
+      <Dots
+        tag="p"
+        class="tf-track__veh-state"
+        parts={[
           <>
-            <Crowding level={crowding} />
-            <span class="tf-sr">{spokenCrowding(crowding)}</span>
-          </>
-        )}
-      </p>
-      {where && <p class="tf-track__veh-where">{where}</p>}
+            {/* An ended trip's delay no longer matters. */}
+            {leg.missing === 'ended' && !canceled ? <span class="tf-track__state">Ended</span> : <StatusTag status={statusOf(leg.delay ?? null, !leg.scheduled, canceled, notStarted)} />}
+            {crowding && (
+              <>
+                <Crowding level={crowding} />
+                <span class="tf-sr">{spokenCrowding(crowding)}</span>
+              </>
+            )}
+            {/* A screen reader hears no dot, so a pause in its place. */}
+            {place && <span class="tf-sr">,</span>}
+          </>,
+          place,
+        ]}
+      />
+      {note && <p class="tf-track__veh-where">{note}</p>}
       {children}
     </section>
   );

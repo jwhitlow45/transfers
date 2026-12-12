@@ -92,10 +92,11 @@
 .tf-track .tf-track__veh-head { display: flex; align-items: flex-start; gap: 0 var(--tm-2); margin: 0; font-size: var(--tm-title); font-weight: 700; line-height: 1.3; text-wrap: balance; }
 .tf-track__veh-head > .tf-chip { margin-block: calc((1.75rem - 1.5em) / 2); }
 .tf-track__veh-to { min-width: 0; padding-block: calc((1.75rem - 1.3em) / 2); overflow-wrap: break-word; }
-.tf-track__state { font-weight: 700; }
-/* The status and where the vehicle is sit close under the heading, as its lines. */
+.tf-track__state { color: var(--text); font-weight: 700; }
+/* The status line and, without a position, the sentence that says why, sit close under the heading
+   as its lines. The status line is muted as a row's second line is, its status in its own color. */
 .tf-track .tf-track__veh-state, .tf-track .tf-track__veh-where { margin-top: calc(-1 * var(--tm-1)); }
-.tf-track__veh-where { color: var(--muted); }
+.tf-track__veh-state, .tf-track__veh-where { color: var(--muted); }
 
 .tf-track__stops { list-style: none; margin: 0; padding: 0; background: var(--tm-card); }
 .tf-track__stops > li + li { border-top: 1px solid var(--divider); }
